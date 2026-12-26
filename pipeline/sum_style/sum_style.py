@@ -153,7 +153,12 @@ def caption(img, text, alpha=1.0, y=CAP_Y, color=LIME):
 def title(img, lines, alpha=1.0, y=TITLE_Y, size=TITLE_SIZE, colors=None, scale=1.0, note=None):
     """Keyword title: Inter Black ALL CAPS, lime, thick outline + hard shadow, centred.
     lines: list of str. colors: optional per-line colour list. scale: pop factor (1 = rest).
-    note: optional small lime line above (Roboto Bold 34), like '(tùy từng phiên bản)'."""
+    note: optional small lime line above (Roboto Bold 34), like '(tùy từng phiên bản)'.
+    With TITLE_STYLE == "box" (the default) the title is drawn in the house title box instead (boxed_title)."""
+    if TITLE_STYLE == "box":
+        r = boxed_title(img, lines, alpha, y=y, size=min(size, 150), scale=scale)
+        if note: styled_text(img, (W / 2, r[1] - 40), note, font("sub", 34), LIME, alpha=alpha)
+        return r[1], r[3]
     d = ImageDraw.Draw(img)
     s = size
     while s > 60 and max(d.textlength(l, font=font("title", s)) for l in lines) > TITLE_MAXW:
@@ -173,7 +178,10 @@ def title(img, lines, alpha=1.0, y=TITLE_Y, size=TITLE_SIZE, colors=None, scale=
 
 
 def header(img, big, sub=None, alpha=1.0, y=300, big_color=LIME, size=120):
-    """Section header in the top third: keyword title + optional Roboto Bold sub-line (white)."""
+    """Section header in the top third: keyword title + optional Roboto Bold sub-line (white).
+    With TITLE_STYLE == "box" (the default): the keyword in the title box, the sub-line in white below it."""
+    if TITLE_STYLE == "box":
+        boxed_title(img, [big], alpha, y=y, size=min(size, 110), sub=sub); return
     top, bot = title(img, [big], alpha, y=y, size=size, colors=[big_color])
     if sub:
         styled_text(img, (W / 2, bot + 36), sub, font("titlesub", 46), WHITE, alpha=alpha)
@@ -452,3 +460,125 @@ def endcard_bg(frame, alpha=1.0):
     b = frame.convert("RGB").filter(ImageFilter.GaussianBlur(18))
     b = Image.eval(b, lambda v: int(v * DIM))
     return Image.blend(frame.convert("RGB"), b, alpha)
+
+
+# ---- Title / highlight box (house default for titles and highlight cards from 26 Dec 2026) ---------------------------
+# Redrawn from the user's reference (docs/title_box_ref/reference.jpg, 1280 x 475, measured): a lime panel with the
+# top-left and bottom-right corners cut (115 x 100 px at 1237 x 433), and a black outline of the same shape offset by
+# (+34, +37), stroke 7, round caps. The outline is broken: on the top edge 3 dashes, a gap holding 6 short diagonal
+# hatch strokes, then a last dash running into the right side; on the bottom edge two short dashes and a long one running
+# into the bottom-right cut. Left side + top-left cut are solid. Positions are fractions of the width, so it scales.
+TITLE_STYLE = "box"          # "box" (default) or "classic" (outlined lime text, used by Turn 1 v1-v6)
+BOX_FILL = LIME              # unified with the caption yellow #D1DD29 (the reference measures #D6DE26)
+BOX_INK = BLACK
+_BOX_CACHE = {}
+_REF_W, _REF_H = 1237, 433
+
+
+def _box_units(w, h):
+    """(unit, chamfer x, chamfer y, stroke, (offset x, offset y)) for a w x h panel"""
+    u = (w * h / (_REF_W * _REF_H)) ** 0.5
+    cy = 0.231 * h; cx = min(cy / 0.87, 0.093 * w); cy = 0.87 * cx            # keep the reference cut angle
+    return u, cx, cy, max(2.5, 7 * u), (max(8.0, 34 * u), max(8.0, 37 * u))
+
+
+def _chamfer(x, y, w, h, cx, cy):
+    return [(x + cx, y), (x + w, y), (x + w, y + h - cy), (x + w - cx, y + h), (x, y + h), (x, y + cy)]
+
+
+def _box_strokes(w, h):
+    """outline polylines [[(x, y), ...]] relative to the outline's top-left (same size as the panel)"""
+    u, cx, cy, s, _ = _box_units(w, h)
+    X = lambda f: f * w
+    out = [[(X(.1730), h), (0, h), (0, cy), (cx, 0), (max(X(.1876), cx + 4 * u), 0)],   # bottom dash, left side, cut, top dash
+           [(X(.2220), 0), (X(.3646), 0)], [(X(.3937), 0), (X(.6540), 0)],               # top dashes
+           [(X(.8601), 0), (w, 0), (w, h - cy), (w - cx, h), (X(.3444), h)],              # top dash, right side, cut, bottom
+           [(X(.2094), h), (X(.3120), h)]]                                                # bottom dash
+    for k in range(6):                                                                    # hatch cluster in the top gap
+        xm = X(.6948) + k * 29.6 * u
+        out.append([(xm - 12 * u, 13 * u), (xm + 12 * u, -13 * u)])
+    return out
+
+
+def title_box(w, h, fill=None, ink=None):
+    """RGBA image of the box for a w x h panel (antialiased; cached). Returns (img, (px, py)): the panel's top-left inside
+    the image. The image is larger than the panel: the outline is offset down/right."""
+    fill = fill or BOX_FILL; ink = ink or BOX_INK
+    key = (round(w), round(h), fill, ink)
+    if key in _BOX_CACHE: return _BOX_CACHE[key]
+    u, cx, cy, s, (ox, oy) = _box_units(w, h)
+    m = s + 16 * u + 2                                    # margin: stroke + hatch overhang
+    SS = 3
+    iw, ih = int(w + ox + 2 * m + 1), int(h + oy + 2 * m + 1)
+    im = Image.new("RGBA", (iw * SS, ih * SS), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+    dr.polygon([((m + x) * SS, (m + y) * SS) for x, y in _chamfer(0, 0, w, h, cx, cy)], fill=fill + (255,))
+    r = s * SS / 2; wd = int(round(s * SS))
+    for pl in _box_strokes(w, h):
+        pts = [((m + ox + x) * SS, (m + oy + y) * SS) for x, y in pl]
+        dr.line(pts, fill=ink + (255,), width=wd, joint="curve")
+        for p in (pts[0], pts[-1]): dr.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=ink + (255,))   # round caps
+    im = im.resize((iw, ih), Image.LANCZOS)
+    _BOX_CACHE[key] = (im, (m, m))
+    if len(_BOX_CACHE) > 64: _BOX_CACHE.pop(next(iter(_BOX_CACHE)))
+    return im, (m, m)
+
+
+def title_box_svg(w=_REF_W, h=_REF_H, fill=None, ink=None):
+    """the same box as a scalable SVG string"""
+    fill = fill or BOX_FILL; ink = ink or BOX_INK
+    u, cx, cy, s, (ox, oy) = _box_units(w, h); m = s + 16 * u + 2
+    hexc = lambda c: "#%02X%02X%02X" % c
+    pts = " ".join(f"{m + x:.1f},{m + y:.1f}" for x, y in _chamfer(0, 0, w, h, cx, cy))
+    lines = "\n".join('  <polyline points="' + " ".join(f"{m + ox + x:.1f},{m + oy + y:.1f}" for x, y in pl) + '"/>' for pl in _box_strokes(w, h))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w + ox + 2 * m:.0f}" height="{h + oy + 2 * m:.0f}" '
+            f'viewBox="0 0 {w + ox + 2 * m:.1f} {h + oy + 2 * m:.1f}">\n <polygon points="{pts}" fill="{hexc(fill)}"/>\n'
+            f' <g stroke="{hexc(ink)}" stroke-width="{s:.1f}" stroke-linecap="round" stroke-linejoin="round" fill="none">\n{lines}\n </g>\n</svg>\n')
+
+
+def box_enter(t, start, dur=ENTER_S):
+    """entrance of a boxed title: (alpha, scale), one ease-out curve, 0.92 -> 1 over ENTER_S"""
+    if t < start: return 0.0, 0.92
+    e = ease_out((t - start) / dur); return e, 0.92 + 0.08 * e
+
+
+BOX_PAD_Y = 0.42                 # panel padding, in units of the text size
+BOX_PAD_X = 0.75
+
+
+def boxed_title(img, lines, alpha=1.0, y=TITLE_Y, size=150, scale=1.0, maxw=900, sub=None, sub_color=WHITE, x=None):
+    """Title / highlight card in the box: black Alexandria Black ALL CAPS centred in the lime panel, optional white sub-line
+    below the box. scale (box_enter) scales the whole card about its centre. Registers the card and its text for qa_check.
+    Returns the panel box (x0, y0, x1, y1) at rest."""
+    x = W / 2 if x is None else x
+    d = ImageDraw.Draw(img)
+    s = size
+    while s > 40 and max(d.textlength(l, font=font("title", s)) for l in lines) > maxw - 2 * BOX_PAD_X * s:
+        s -= 4
+    f = font("title", s); lh = s * 1.3        # room for Vietnamese capital diacritics (Ỗ, Ở) between lines
+    tw = max(d.textlength(l, font=f) for l in lines)
+    asc, desc = f.getmetrics()
+    th = lh * (len(lines) - 1) + asc * 0.78                # caps height block (ALL CAPS: no descenders)
+    pw, ph = tw + 2 * BOX_PAD_X * s, th + 2 * BOX_PAD_Y * s
+    pw = max(pw, ph * 1.6)
+    k = scale
+    bw, bh = pw * k, ph * k
+    x0, y0 = x - bw / 2, y - bh / 2
+    if alpha > 0.01:
+        box, (mx, my) = title_box(bw, bh)
+        if alpha < 1:
+            box = box.copy(); box.putalpha(box.getchannel("A").point(lambda v: int(v * alpha)))
+        img.alpha_composite(box, (int(round(x0 - mx)), int(round(y0 - my)))) if img.mode == "RGBA" else img.paste(box, (int(round(x0 - mx)), int(round(y0 - my))), box)
+        fk = font("title", max(8, int(round(s * k)))); lk = lh * k
+        ty = y - (lh * (len(lines) - 1)) * k / 2
+        for i, l in enumerate(lines):
+            d.text((x, ty + i * lk), l, font=fk, fill=BOX_INK + (int(255 * alpha),), anchor="mm")
+    cid = ("box", lines[0]); rx0, ry0 = x - pw / 2, y - ph / 2
+    if alpha > .05:
+        qa_add("card", (rx0, ry0, rx0 + pw, ry0 + ph), cid)
+        ty = y - lh * (len(lines) - 1) / 2
+        for i, l in enumerate(lines):
+            b = d.textbbox((x, ty + i * lh), l, font=f, anchor="mm"); qa_add("text", b, cid, l)
+    if sub:
+        oy = _box_units(pw, ph)[4][1]
+        styled_text(img, (x, ry0 + ph + oy + 40), sub, font("titlesub", 46), sub_color, alpha=alpha)
+    return rx0, ry0, rx0 + pw, ry0 + ph

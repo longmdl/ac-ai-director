@@ -157,6 +157,15 @@ What does it:
   pass); the final's 720p preview encodes alongside cut15; the lint decodes 8 shots at a time (LINT_JOBS).
 - qa_stt.py: keeps the transcription of every take whose size + mtime is unchanged (QA_STT_FULL=1 redoes all).
 Gotcha: comp.py stops at once if Premiere holds premiere_media open (close the project first, rebuild it after rendering).
-Not done (would change the output): NVENC for segments or final, stream-copying segments into final.mp4, a faster x264
-preset for the final (the slow x264 final, ~3 min, is now the biggest cost). faster-whisper on CUDA needs ~1 GB of cuBLAS/cuDNN
-in the voice env; with the cache the STT QA is under a second, so it was left on CPU.
+NVENC (default from 26 Dec 2026, owner's call: internal tool, licensing not a concern): `scripts/enc.py` picks the encoder.
+- `ENCODER=nvenc` (default) or `ENCODER=x264` (the old pixel-identical path). Segments, footage clips, final, cut15 and the
+  previews use h264_nvenc (p5 cq15/16 for intermediates; p7 cq19 VBR, maxrate 24M for the final; spatial + temporal AQ, B-frames
+  as reference). ProRes overlay/caption layers are unchanged.
+- ffmpeg 8+ needs NVIDIA driver 610+ for NVENC; on driver 596 `enc.py` finds an ffmpeg 7.x that works (FFMPEG_NVENC, PATH, the
+  Streamlabs OBS copy) and falls back to x264 with a message if there is none.
+- Gotcha: concat into mp4 with ffmpeg 7 adds one duplicated frame unless `-fps_mode passthrough` (set in enc.py).
+- Quality: final vs the segments, frame-aligned: x264 slow crf17 43.28 dB / SSIM 0.9864 (192 s), h264_nvenc 43.07 dB / 0.9853
+  (60 s). Neither reaches SSIM 0.99 against the segments; the difference between the two is 0.2 dB.
+- The render itself is CPU-bound (compositing), so NVENC saves most in deliver. Clean-build timing: `tools/bench.py`.
+faster-whisper on CUDA needs ~1 GB of cuBLAS/cuDNN in the voice env; with the cache the STT QA is under a second, so it was left
+on CPU.
