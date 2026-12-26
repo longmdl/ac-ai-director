@@ -1,7 +1,10 @@
 __pycache__/
 *.egg-info/
 .venv/
-# per-PC config
+# per-PC config and keys
+.env
+.env.*
+!.env.example
 acd_config.ini
 # your videos (media never goes in git)
 projects/

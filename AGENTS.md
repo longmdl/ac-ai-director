@@ -49,7 +49,7 @@ runs the stages below in order and stops at the first failure.
 3. **Record** `record.py <ids>`: real time through OBS (F13/F14), AC sound, 0.25 s handles. After each take run
    `take_motion.py raw/<id>.mkv`: no run of 3+ identical frames. Retake (`retake2.py`) until clean.
 4. **Voice**: a person reads the script (template: `docs/VOICEOVER_SCRIPT_TEMPLATE.md`) or Fish Audio TTS as a guide
-   (`voice/fish_take.py`, key **only** from env `FISH_API_KEY`; never write a key into any file or log).
+   (`voice/fish_take.py`; the key comes from env `FISH_API_KEY` or the git-ignored `.env`; never print it or write it elsewhere).
    `voice/cut_source.py` cuts lines at real pauses; `voice/qa_stt.py` + `voice_qa.py clips` gate the takes.
 5. **Edit** `edit.py` (spans, VO placement, pieces that skip AC hitches), `vo3.py`, `caps.py` (asserts captions == script).
 6. **Composite** `LIVE_TEXT=1 comp.py` -> `seg/<id>.mkv` (1080x1920, 60 fps): 9:16 crop, pointer lines, telemetry cards,
@@ -58,7 +58,9 @@ runs the stages below in order and stops at the first failure.
    VO ducking, loudnorm -16 LUFS / -1.5 dBTP).
 8. **Deliver** `deliver2.py`: `final.mp4`, `cut15.mp4`, `captions.srt`, `previews/*_720p.mp4`, `premiere_media/`.
 9. **Premiere** `premiere_live.py` (live Essential Graphics text), `premiere_xml.py` (FCP7 XML), `premiere_build.py` + the
-   SUM Bridge panel job -> native `<project>.prproj` at the project root.
+   SUM Bridge job -> native `<project>.prproj` at the project root. Open and drive Premiere yourself, no clicks:
+   `python pipeline/premiere_panel/premiere_ctl.py status | open [x.prproj] | run job.jsx | close`
+   (guide and exit codes: `pipeline/premiere_panel/README.md`).
 
 ## Mandatory gates (a delivery or Premiere build is refused while any fails)
 

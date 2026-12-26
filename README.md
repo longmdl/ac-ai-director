@@ -43,8 +43,8 @@ copy pipeline\acd_config.example.ini acd_config.ini   # then edit the paths in i
    off HUD apps on the replay desktop.
 3. **OBS**: `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` ([docs/OBS_SETUP.md](docs/OBS_SETUP.md)).
 4. **Fonts** (Alexandria, Inter, Roboto; OFL): `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install_fonts.ps1`.
-5. **Premiere panel** (optional): `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install.ps1`, then in
-   Premiere: Window > Extensions > SUM Bridge. Undo: `uninstall.ps1`. See [pipeline/premiere_panel/README.md](pipeline/premiere_panel/README.md).
+5. **Premiere panel** (optional): `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install.ps1`, then
+   restart Premiere: the bridge starts by itself. Agents can then open and drive Premiere with `premiere_ctl.py`. Undo: `uninstall.ps1`. See [pipeline/premiere_panel/README.md](pipeline/premiere_panel/README.md).
 6. **Voice tools** (optional): `python -m venv %USERPROFILE%\voice-env` and `%USERPROFILE%\voice-env\Scripts\pip install faster-whisper`,
    then set `voice_py` in `acd_config.ini`.
 

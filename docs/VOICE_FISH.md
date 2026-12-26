@@ -16,19 +16,14 @@
 
 ## The API key
 
-The user pastes it in chat when a voice-over is needed. It lives **only** in the environment of the shell
-that runs the TTS:
+Copy `.env.example` to `.env` at the repo root and paste the key after `FISH_KEY=`. `.env` is git-ignored. A key in the environment
+(`FISH_API_KEY` or `FISH_KEY`) wins over the file. Never print it, commit it, or copy it into another file or log.
 
 ```powershell
-$env:FISH_KEY = '<paste from the user>'    # this terminal only; never echo it, never write it to any file
-cd "<repo>\<project>"
-python voice\fish_take.py            # all lines -> voice\takes\L{n}_v{k}.wav (k increments, old takes are kept)
-python voice\fish_take.py 3 5        # retake lines 3 and 5
-Remove-Item Env:FISH_KEY             # when done
+cd "<project>\_files"
+python scripts\voice\fish_take.py            # all lines -> voice\takes\L{n}_v{k}.wav (k increments, old takes are kept)
+python scripts\voice\fish_take.py 3 5        # retake lines 3 and 5
 ```
-
-Use `turn1_survival\voice\fish_take.py` (reads `FISH_KEY` from the environment). Don't use the older
-`hairpin_tap01\source\voice\fish_take.py`: it imports a key helper from another folder.
 
 ## TTS text vs caption text
 

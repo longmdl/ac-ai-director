@@ -1,6 +1,7 @@
 
 var log=[]; function L(s){log.push(s);}
-if(app.project && app.project.path) { app.project.save(); L("saved "+app.project.path); }
+/* never saves, closes or changes the user's work: stops if any project is open */
+for(var g=0;g<app.projects.numProjects;g++){ if(app.projects[g].path) throw new Error("STOPPED, a project is open: "+app.projects[g].path); }
 var ok=app.newProject("<repo>\\turn1_survival\\turn1_survival.prproj"); L("newProject "+ok+" -> "+app.project.path);
 var p=app.project;
 p.importFiles(["examples\\turn1_survival\\_files\\premiere_xml\\turn1_survival_v6.xml"],true,p.rootItem,false);

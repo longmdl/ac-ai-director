@@ -1,5 +1,5 @@
-"""Write the SUM Bridge job that builds the native Premiere project at the folder root (needs Premiere open with the panel):
-saves whatever project is open, creates ../turn1_survival.prproj, imports premiere_xml/turn1_survival_<VER>.xml and
+"""Write the SUM Bridge job that builds the native Premiere project at the folder root (Premiere is started if needed):
+stops if any project is open, creates ../turn1_survival.prproj, imports premiere_xml/turn1_survival_<VER>.xml and
 premiere_xml/live_text.prproj, nests the "Live text" sequence on V4 of the main sequence (any audio it brings is removed),
 opens the main sequence, saves, and reports clip counts and offline media.
 run from _files:  python scripts/premiere_build.py  -> ../../pipeline/premiere_panel/jobs/<name>.jsx is written by run_job.sh"""
@@ -11,7 +11,8 @@ J = lambda p: os.path.abspath(p).replace("\\", "\\\\")
 PROJ = J("../turn1_survival.prproj"); XML = J(f"premiere_xml/turn1_survival_{VER}.xml"); LIVE = J("premiere_xml/live_text.prproj")
 js = f"""
 var log=[]; function L(s){{log.push(s);}}
-if(app.project && app.project.path) {{ app.project.save(); L("saved "+app.project.path); }}
+/* never saves, closes or changes the user's work: stops if any project is open */
+for(var g=0;g<app.projects.numProjects;g++){{ if(app.projects[g].path) throw new Error("STOPPED, a project is open: "+app.projects[g].path); }}
 var ok=app.newProject("{PROJ}"); L("newProject "+ok+" -> "+app.project.path);
 var p=app.project;
 p.importFiles(["{XML}"],true,p.rootItem,false);

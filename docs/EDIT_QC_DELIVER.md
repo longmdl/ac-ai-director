@@ -133,7 +133,7 @@ The user wants the video easy to find and the Premiere project easy to share. Ev
 ```
 
 ## Premiere scripting: SUM Bridge panel
-Drop ExtendScript jobs into `pipeline\premiere_panel\jobs\*.jsx`; the panel runs them and writes `<job>.out`. What it changes on the PC and how to undo it: `pipeline\premiere_panel\README.md`.
+Drop ExtendScript jobs into `pipeline\premiere_panel\jobs\*.jsx`; the bridge runs them and writes `<job>.jsx.out`. It starts by itself with Premiere, and `premiere_ctl.py status | open | run | close` opens and drives Premiere with nobody at the PC. Commands, exit codes, what it changes on the PC and how to undo it: `pipeline\premiere_panel\README.md`.
 
 ## Speed (from 26 Dec 2026; output pixel-identical to the old path)
 Measured on turn1_survival v6 (137 s, 41 shots, 8226 frames), RTX 3070 laptop, 16 threads:

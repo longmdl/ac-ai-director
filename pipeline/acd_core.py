@@ -38,6 +38,18 @@ def basic_title_mogrt():
         if p and os.path.isfile(p): return p
     raise SystemExit("Premiere 'Basic Title.mogrt' not found: set basic_title_mogrt or premiere_dir in acd_config.ini")
 
+def fish_key():
+    """Fish Audio key: env FISH_API_KEY or FISH_KEY, else the same names in <checkout>/.env (git-ignored). Never print or log it."""
+    for n in ("FISH_API_KEY", "FISH_KEY"):
+        if os.environ.get(n, "").strip(): return os.environ[n].strip()
+    p = os.path.join(HOME, ".env")
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8-sig") as f:
+            for l in f:
+                n, _, v = l.partition("="); v = v.strip().strip("\"'")
+                if n.strip() in ("FISH_API_KEY", "FISH_KEY") and v: return v
+    raise SystemExit("No Fish Audio key: set FISH_KEY, or copy .env.example to .env and fill it in")
+
 # ---- per-video settings: _files/project.ini ------------------------------------------------------------------------
 PROJECT = configparser.ConfigParser(interpolation=None)
 PROJECT.read(["project.ini"], encoding="utf8")
