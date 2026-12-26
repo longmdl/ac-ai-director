@@ -21,6 +21,10 @@ local SHOTS = {
   tripod = require('src/shots/tripod'),
   keyframe_path = require('src/shots/keyframe_path'),
   take_playback = require('src/shots/take_playback'),
+  -- F1 (2025) study (docs/F1_STUDY.md): two new cameras plus named presets built on the library
+  swish_pan = require('src/shots/swish_pan'),
+  pass_cam = require('src/shots/pass_cam'),
+  f1_study = require('src/shots/f1_study'),
 }
 SHOTS.take_playback.replay = replay
 
@@ -122,6 +126,7 @@ function handlers.get_shot_defaults(params)
   local shotType = params and params.shot_type
   local shot = SHOTS[shotType or '']
   if not shot then error('unknown shot_type: ' .. tostring(shotType)) end
+  if shot.describe then return shot.describe(params) end
   return { shot_type = shotType, defaults = shot.defaults, schema = shot.schema and paramsLib.describe(shot.schema) or nil }
 end
 
@@ -305,8 +310,9 @@ function handlers.shot_run(params)
   local sp = params.params or {}
   sp.car = car
   M.startShot(params.shot_type, sp, 0)
+  if active and active.setClock then active.setClock(function () return replay.time() - params.t0 end) end
   checks.reset(car)
-  run = { id = params.id, car = car, mounted = SHOTS[params.shot_type].mounted, timeline = {},
+  run = { id = params.id, car = car, mounted = SHOTS[params.shot_type].mounted or (active and active.mounted) or false, timeline = {},
     marker = params.marker == true, still_path = params.still_path }
   M.marker = nil
   local done = function ()
@@ -327,11 +333,13 @@ end
 -- dev: run a Lua snippet now (eval) or once per frame for N frames (eval_frames -> event 'eval_frames')
 local evalJob = nil
 function handlers.eval(params)
+  if not config.DEV_EVAL then error('eval is disabled (config.DEV_EVAL = false)') end
   local fn, err = loadstring(params.code)
   if not fn then error(err) end
   return { result = fn() }
 end
 function handlers.eval_frames(params)
+  if not config.DEV_EVAL then error('eval_frames is disabled (config.DEV_EVAL = false)') end
   local fn, err = loadstring(params.code)
   if not fn then error(err) end
   evalJob = { fn = fn(), n = params.frames or 5, k = 0, out = {} }
@@ -484,5 +492,6 @@ function M.drawOverlay() transition.draw() end
 
 M.bridgeStatus = bridge.status
 M.shotNames = shotNames
+M.f1Presets = SHOTS.f1_study.names
 
 return M

@@ -1,0 +1,1 @@
+{"ground_t": 60.3, "frames": 225, "fly_spans": [], "FLYCHECK": "PASS", "eye_spans": [], "EYECHECK": "PASS", "cam_spans": [], "CAMCHECK": "PASS", "clip_depth_cm": 27.3, "CLIPCHECK": "FAIL 4 frames", "clip_t": [[64.75, 2, 15], [64.85, 2, 15], [64.95, 2, 15], [68.85, 15, 18]], "GROUNDCHECK_cm": 0.5, "wheel_data": true, "float_t": 67.05, "FLOATCHECK_cm": 0.3}

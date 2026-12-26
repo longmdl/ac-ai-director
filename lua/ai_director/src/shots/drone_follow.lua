@@ -92,10 +92,12 @@ function M.new(p, startPosition)
     local fr = self.heading:update(car, dt)
 
     -- Live move: rates eased in like DroneCamPro's per-axis lag.
-    self.moveTime = self.moveTime + dt
+    -- holdMoves (f1_study inside shot_run): stay on the first frame until the shot really starts.
+    local held = self.holdMoves and self.holdMoves()
+    self.moveTime = held and 0 or self.moveTime + dt
     local ease = p.moveEase > 0 and math.min(1, self.moveTime / p.moveEase) or 1
     ease = ease * ease * (3 - 2 * ease)
-    local k = ease * dt
+    local k = held and 0 or ease * dt
     local look = self.lastLook or fr.fwd
     local lookL = rm.dirToLocal(fr, look)
     if p.altitudeLock then lookL.y = 0 end

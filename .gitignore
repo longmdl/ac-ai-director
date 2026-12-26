@@ -1,3 +1,32 @@
 __pycache__/
 *.egg-info/
 .venv/
+# per-PC config
+acd_config.ini
+# your videos (media never goes in git)
+projects/
+*.mkv
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.acreplay
+*.pkl
+**/raw/
+**/obs/*.mkv
+**/seg/
+**/stills*/
+**/premiere_media/
+**/voice/user_raw*/
+**/voice/takes*/
+**/music/
+**/refs*/
+# Premiere / panel runtime
+pipeline/premiere_panel/jobs/*
+!pipeline/premiere_panel/jobs/.gitkeep
+pipeline/premiere_panel/mogrt/
+Adobe Premiere Pro Auto-Save/
+*.prproj.lock
+# AC config can hold an online server password
+race.ini

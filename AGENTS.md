@@ -1,43 +1,93 @@
-# Instructions for coding agents
+# AC AI Film Director: handoff for coding agents (Claude Code, Codex, Cursor, ...)
 
-This repo is a camera director for Assetto Corsa. You control the in-game camera by calling a local bridge.
-You only move the camera: never try to drive, steer or control pedals.
+This repo turns Assetto Corsa (AC) replays into finished videos:
+- **Camera**: a CSP Lua app (`lua/ai_director`) flies the in-game camera; a local bridge (`python/`, 127.0.0.1:9787) lets any
+  script or agent drive it. It only moves the camera: never drive, steer or control pedals.
+- **Video pipeline** (`pipeline/` + `examples/turn1_survival/_files/scripts`): parse the replay, plan shots, record them in
+  real time through OBS with AC's own sound, run QA gates, composite overlays and captions in the SUM house style, mix
+  the audio, deliver 9:16 video + 15 s cut + SRT + previews, and build a native Premiere Pro project with live text.
 
-## Before you start
+Read first:
+- `README.md` Quick start (requirements and setup).
+- `docs/SETUP_AND_LAUNCH.md`: boot AC + bridge + OBS for recording (resolution, focus, GPU heat).
+- `docs/CAMERA_BRIDGE.md`, `docs/SHOTS.md`, `docs/PROTOCOL.md`, `docs/F1_STUDY.md`: camera API and shot library.
+- `docs/PIPELINE.md` and `docs/EDIT_QC_DELIVER.md`: the pipeline step by step, the QA gates, deliverables.
+- `docs/SUM_STYLE_GUIDE.md`: the house text style (measured values); required for every video.
+- `docs/GRAPHICS_SETTINGS.md`: AC settings that make replay capture stutter-free.
+- `examples/turn1_survival/_files/docs/SCRIPT.md`: a full worked example (14 voice lines, 42 shots, replay moment per shot).
 
-1. The user runs AC with the AI Director app loaded and the bridge (`ai-director-bridge`) running.
-   If the bridge isn't running, ask the user to start it (`cd python && pip install -e . && ai-director-bridge`)
-   rather than starting a long-running server yourself, unless they ask you to.
-2. Check the link: `ai-director ping`. `bridge not reachable` = bridge down. HTTP 503 = AC/app not connected.
-3. Discover before you shoot: `ai-director state`, `ai-director cars`, and `ai-director defaults <shot_type>`
-   for every shot you plan to use (it returns each param's default, range, allowed values and a doc line).
+## Paths and config
 
-## How to call it
+Nothing is hard-coded to one PC. `pipeline/acd_core.py` reads env vars (`ACD_<KEY>`), then `acd_config.ini` at the repo
+root (copy `pipeline/acd_config.example.ini`), then defaults: `ac_root`, `ac_docs`, `cm_exe`, `obs_bin`, `voice_py`,
+`premiere_dir`. Per video: `_files/project.ini` (`replay`, `track`, `layout`, `voice_dir`, `version`). Project scripts start
+with `import acd`, which finds the checkout (env `ACD_HOME`, or by walking up) and puts `sum_style` and the Premiere helpers
+on `sys.path`. In docs, `<repo>` means your checkout and `%USERPROFILE%` your Windows profile.
 
-- CLI (preferred, stdlib only): `ai-director <action> key=value ...`. Values may be JSON (`offset=[2,1.5,-6]`).
-  - `ai-director shot <shot_type> key=value ... [--transition cut|blend|dip_black|dip_white] [--blend s]`
-  - `ai-director tweak key=value ...` (live-update the running shot)
-  - `ai-director focus <car> [--transition dip_black]`, `ai-director fx shake=1.5`
-  - `ai-director record <name>` / `stop-take` / `takes` / `import-dcp <slot>`
-  - `ai-director release`
-  - Anything else: `ai-director raw '{"cmd": "...", "params": {...}}'`
-    (Windows PowerShell 5.1 strips the inner quotes; escape them: `'{\"cmd\": \"ping\"}'`)
-- HTTP: `POST http://127.0.0.1:9787/command` with `Content-Type: application/json` and
-  `{"cmd": "...", "params": {...}, "timeout": 5}`. Do not send an `Origin` header.
-- Every reply is `{"ok": bool, "data": ..., "error": ...}`. If `ok` is false, read `error`: unknown params and
-  wrong types are rejected, numbers are clamped to safe ranges.
+## Camera: how to call it
 
-## Shots
+1. The user runs AC with the AI Director app loaded and the bridge running (`cd python && pip install -e . && ai-director-bridge`).
+   Ask before starting long-running servers yourself.
+2. `ai-director ping` (`bridge not reachable` = bridge down; HTTP 503 = AC not connected), then `ai-director cars` and
+   `ai-director defaults <shot_type>` for every shot you plan to use.
+3. CLI `ai-director shot <type> key=value ... [--transition cut|blend|dip_black|dip_white]`, `tweak`, `focus`, `fx`,
+   `release`; or HTTP `POST /command {"cmd", "params"}` without an `Origin` header. Replies are `{"ok","data","error"}`.
+4. Pipeline helpers (`scripts/ctl.py`, `scripts/lib.py`): `lib.run(shot, t0, t1, ...)` sends a frame-locked `shot_run` on a
+   clean app desktop; `plan.py` helpers `drone()`, `pod()`, `orbit()`, `world()`, `tp()`. Replay time is in seconds.
+5. Always `release` the camera when finished.
 
-`fpv_chase`, `drone_follow`, `orbit`, `tripod`, `trackside`, `mount`, `keyframe_path`, `take_playback`.
-Local coordinates are `[right, up, forward]` in metres. Read `docs/SHOTS.md` for concepts (`target`, `heading`,
-focus modes) and recipes, including `replay_drive` speed ramps, and `docs/PROTOCOL.md` for the core commands.
-For `shot_run` (timed shots), see the `handlers.shot_run` comment in `lua/ai_director/src/director.lua`.
+## Making a video (summary; details in docs/EDIT_QC_DELIVER.md)
 
-## Rules of thumb
+`python pipeline/tools/new_project.py <name> --replay <file.acreplay> --track <track>` copies the example scripts into
+`projects/<name>/_files`. Run everything from `_files`. `python pipeline/tools/run_pipeline.py projects/<name> [stage]`
+runs the stages below in order and stops at the first failure.
 
-- Car indices come from `cars`; `car=-1` means the focused car.
-- Prefer `tweak` over restarting a shot when adjusting framing; it keeps the move continuous.
-- Paused replay = frozen frame (except ~2 s settle after a change), so you can set up a shot while paused.
-- AC audio only matches at 1x replay speed; ask before using slow motion if the user is recording sound.
-- Always `release` the camera when finished.
+1. **Analyse** (no game): `replay.py`, `race.py`, `lap1.py`, `events.py`, `passes_all.py` find contacts, spins, passes.
+   Pick real moments; **never invent events**.
+2. **Plan** `plan.py`: shots as `(id, car, t0, dur, shot)`. `scout.py <ids>` takes stills; `gates.py <ids>` must PASS
+   CAMCHECK / EYECHECK / FLYCHECK (CLIPCHECK flags real online contacts: report them, don't hide them).
+3. **Record** `record.py <ids>`: real time through OBS (F13/F14), AC sound, 0.25 s handles. After each take run
+   `take_motion.py raw/<id>.mkv`: no run of 3+ identical frames. Retake (`retake2.py`) until clean.
+4. **Voice**: a person reads the script (template: `docs/VOICEOVER_SCRIPT_TEMPLATE.md`) or Fish Audio TTS as a guide
+   (`voice/fish_take.py`, key **only** from env `FISH_API_KEY`; never write a key into any file or log).
+   `voice/cut_source.py` cuts lines at real pauses; `voice/qa_stt.py` + `voice_qa.py clips` gate the takes.
+5. **Edit** `edit.py` (spans, VO placement, pieces that skip AC hitches), `vo3.py`, `caps.py` (asserts captions == script).
+6. **Composite** `LIVE_TEXT=1 comp.py` -> `seg/<id>.mkv` (1080x1920, 60 fps): 9:16 crop, pointer lines, telemetry cards,
+   headers, captions, all through `sum_style`. `comp.py qa` = overlay QA gate.
+7. **Mix** `sfx.py` (editing SFX, synthesised whooshes only, no car sounds), `mix3.py` (AC per shot, optional music bed,
+   VO ducking, loudnorm -16 LUFS / -1.5 dBTP).
+8. **Deliver** `deliver2.py`: `final.mp4`, `cut15.mp4`, `captions.srt`, `previews/*_720p.mp4`, `premiere_media/`.
+9. **Premiere** `premiere_live.py` (live Essential Graphics text), `premiere_xml.py` (FCP7 XML), `premiere_build.py` + the
+   SUM Bridge panel job -> native `<project>.prproj` at the project root.
+
+## Mandatory gates (a delivery or Premiere build is refused while any fails)
+
+| Gate | Script | Fails on |
+|---|---|---|
+| Camera | `gates.py` | camera inside geometry, below ground, flying through cars |
+| Overlay QA | `comp.py qa` (`sum_style.qa_check`) | text over bars, uneven gaps, text off-safe-area, overlapping cards |
+| Voice QA + timeline lint | `voice_qa.py` (`clips`, `deliver`, `prebuild`, `all`) | clipped last words, loud tails, missing fades, last word not heard, VO overlaps, masking, cut15 mute inside a word, Premiere XML/media mismatch, stale .prproj |
+| Motion lint | `motion_lint.py` (run by `deliver2.py`) | held/cloned/retimed frames, frame-count mismatch, any `setpts`/`minterpolate`/`fps=` retiming, fails; AC lag in the raw takes (runs of 3+ identical frames) is printed as a one-line stutter report, failing only with MOTION_STRICT=1 |
+
+## House rules (from the channel owner; keep them)
+
+- Real-time recording with AC's original sound. **No synthesised car sounds, no slow motion, never retime footage** (no
+  interpolation, speed change or fps conversion). Cut around AC hitches, or re-record.
+- Varied, artistic cameras covering the whole field, racing line off; cockpit shots only where they fit.
+- **Never name a driver who makes a mistake.** Write track names in English ("Shanghai", "Turn 14").
+- Captions: Alexandria Bold, yellow #D1DD29, black outline + shadow, lower third (block centred at y = 1260). Panels,
+  telemetry, arrows and end card per `docs/SUM_STYLE_GUIDE.md`. Encode with `sum_style.FFMPEG_TAGS` (BT.709). -16 LUFS.
+- Deliverables: 9:16 video, 15 s cut, SRT, thumbnail, social captions, 720p previews, Premiere project.
+- Keep raw takes until the user approves. Never publish anything without the user's OK.
+- Don't change things outside the project without saying so (OBS profile, `video.ini`, AC apps); back up and restore.
+- Music is the user's choice; tell them about copyright-claim risk. Music, reference reels, replays, voices and footage
+  never go into git.
+
+## Dev notes
+
+- Lua tests: `luajit tests/lua/test_director.lua`, `luajit tests/lua/test_shots.lua` (mock CSP). Python tests:
+  `pip install pytest numpy pillow && pytest tests/python` (needs ffmpeg on PATH).
+- Live editing the app: `scripts/install_lua_app.ps1` junctions `lua/ai_director` into AC. CSP hot-reloads it: don't
+  replace it while a shot is running.
+- Open item: the bridge's dev commands `eval` / `eval_frames` run arbitrary Lua in the game (localhost only). Remove or
+  gate them before treating this as hardened software.
