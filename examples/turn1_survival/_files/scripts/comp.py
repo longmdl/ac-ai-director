@@ -6,8 +6,9 @@ import proj, edit, plan
 from race import R, DT
 from lap1 import act
 from caps import CAPS
-import fx
+import fx, enc
 import acd; import sum_style as S
+S.TITLE_STYLE="classic"   # Turn 1 v1-v6 keep the outlined lime titles; new videos use the house title box (sum_style default)
 W0,H0=2560,1600; OW,OH=1080,1920; TOP=40; CH=H0-TOP; CW=CH*9/16; CX=(W0-CW)/2; Z=OH/CH
 BOT={"s07c_off":1488}   # per-shot bottom limit of the 9:16 crop (s07c take shows AC's replay bar below y 1490)
 def geom(i):
@@ -227,7 +228,8 @@ def shot_key(i):
     h.update(open(S.__file__,"rb").read())
     h.update(repr(sorted((k,repr(v)) for k,v in vars(edit).items() if k.isupper())).encode()); h.update(repr(CAPS).encode())
     for e in ("mkv","json"): st=os.stat(f"raw/{i}.{e}"); h.update(f"{st.st_size}:{st.st_mtime_ns}".encode())
-    h.update(f"{i}:{LIVE_TEXT}".encode()); return h.hexdigest()
+    h.update(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"enc.py"),"rb").read())
+    h.update(f"{i}:{LIVE_TEXT}:{enc.name()}".encode()); return h.hexdigest()
 def fresh(i):
     """True when seg + premiere layers + qa for shot i were rendered from exactly these inputs"""
     p=f"qc/key_{i}.txt"; outs=[f"seg/{i}.mkv",f"../premiere_media/footage/{i}.mp4",f"qc/qa_{i}.json"]
@@ -253,8 +255,12 @@ def render_shot(i):
     if os.path.exists(f"qc/key_{i}.txt"): os.remove(f"qc/key_{i}.txt")   # a render that dies part-way must not look fresh
     os.makedirs("../premiere_media/footage",exist_ok=True); os.makedirs("../premiere_media/overlays",exist_ok=True); os.makedirs("../premiere_media/captions",exist_ok=True)
     raw_in=["ffmpeg","-v","error","-y","-f","rawvideo","-s",f"{OW}x{OH}","-r","60"]
-    w=subprocess.Popen(raw_in+["-pix_fmt","rgb24","-i","-","-c:v","libx264","-preset","fast","-crf","15",*S.FFMPEG_TAGS,"-pix_fmt","yuv420p",f"seg/{i}.mkv"],stdin=subprocess.PIPE)
-    wc=subprocess.Popen(raw_in+["-pix_fmt","rgb24","-i","-","-c:v","libx264","-preset","fast","-crf","16",*S.FFMPEG_TAGS,"-pix_fmt","yuv420p",f"../premiere_media/footage/{i}.mp4"],stdin=subprocess.PIPE)
+    if enc.name()=="x264":   # the old CPU encodes, unchanged (ENCODER=x264)
+        vs=["-c:v","libx264","-preset","fast","-crf","15",*S.FFMPEG_TAGS,"-pix_fmt","yuv420p"]; vc=["-c:v","libx264","-preset","fast","-crf","16",*S.FFMPEG_TAGS,"-pix_fmt","yuv420p"]; nv_in=raw_in
+    else:                    # NVENC (scripts/enc.py): same BT.709 conversion, H.264 on the GPU
+        vs=enc.video_args("seg")+S.FFMPEG_TAGS+["-pix_fmt","yuv420p"]; vc=enc.video_args("footage")+S.FFMPEG_TAGS+["-pix_fmt","yuv420p"]; nv_in=[enc.ffmpeg()]+raw_in[1:]
+    w=subprocess.Popen(nv_in+["-pix_fmt","rgb24","-i","-",*vs,f"seg/{i}.mkv"],stdin=subprocess.PIPE)
+    wc=subprocess.Popen(nv_in+["-pix_fmt","rgb24","-i","-",*vc,f"../premiere_media/footage/{i}.mp4"],stdin=subprocess.PIPE)
     pr=["-c:v","prores_ks","-profile:v","4444","-pix_fmt","yuva444p10le","-vendor","apl0","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709"]
     wo=subprocess.Popen(raw_in+["-pix_fmt","rgba","-i","-",*pr,f"../premiere_media/overlays/{i}.mov"],stdin=subprocess.PIPE)
     wk=subprocess.Popen(raw_in+["-pix_fmt","rgba","-i","-",*pr,f"../premiere_media/captions/{i}.mov"],stdin=subprocess.PIPE); n=0

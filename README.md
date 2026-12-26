@@ -1,199 +1,201 @@
 # Assetto Corsa AI Film Director
 
-Turn Assetto Corsa replays into finished, broadcast-style videos with an AI coding agent (Claude Code, Codex, Cursor, ...):
+**English** · [Tiếng Việt](README.vi.md)
 
-- **Camera director**: a Custom Shaders Patch (CSP) Lua app flies AC's camera (drone, orbit, tripod, keyframe paths, F1-film
-  study shots, ...), driven over a local bridge by any script or agent.
-- **Video pipeline**: replay analysis, shot planning, real-time OBS recording with AC's own sound, QA gates, overlays and
-  captions in a measured house style, audio mix, 9:16 delivery, and a native **Premiere Pro project with live, editable text**.
+Turn an Assetto Corsa replay into a finished vertical (9:16) racing video, directed by an AI coding agent (Claude Code
+or Codex). The agent picks real moments from the replay, flies the in-game camera, records with OBS in real time with AC's
+own sound, adds your voice-over, captions, pointer arrows and telemetry cards, checks everything with automatic QA gates,
+and hands you an `final.mp4`, a 15 s cut, subtitles and a Premiere Pro project with editable text.
 
-Version **0.3.0**. Example: *Turn 1 survival*, a 137 s Vietnamese academy short for Saigon United Motorsport (SUM), built
-end to end with this repo (`examples/turn1_survival`).
+**Example:** *Turn 1 survival*, a 137 s Vietnamese academy short for Saigon United Motorsport (SUM) about the 4 classic
+mistakes at Turn 1 of Shanghai, built end to end with this repo. Everything except the footage, voice and music is in
+[`examples/turn1_survival`](examples/turn1_survival), including its Premiere project and the read-along voice script.
 
-It only moves the camera. It never drives, steers or touches pedals.
+The camera app only moves the camera. It never drives, steers or touches pedals.
 
-## Quick start
+---
 
-### Requirements
+## 1. What you need
 
-| What | Version used | For |
+### Hardware
+
+| | Minimum | Tested on |
 |---|---|---|
-| Windows 10/11 | 11 | everything (window focus, OBS hotkeys, Premiere) |
-| Assetto Corsa (Steam) + **Content Manager** | AC 1.16.4 | replays |
-| **Custom Shaders Patch** | 0.3.2-preview2 | the camera app |
-| **OBS Studio** | 32.1 | real-time recording |
-| **Premiere Pro** | 2024+ | the editable project (optional: the MP4s don't need it) |
-| **Python** | 3.10+ with `numpy pillow scipy aiohttp` | bridge + pipeline |
-| **ffmpeg** on PATH | 7.x | every media step |
-| faster-whisper in a second Python (optional) | | voice timing + voice QA |
-| An NVIDIA/AMD GPU that holds 60 fps at your capture size | RTX 3070 laptop | stutter-free takes |
+| PC | Windows 10 or 11 | Windows 11, 16 threads |
+| GPU | one that holds a steady 60 fps in AC at your capture size | RTX 3070 Laptop (driver 596.49) |
+| RAM | 16 GB (AC + 4 render workers at about 1 GB each) | |
+| Disk | about 10 GB free per video (raw takes ~5 GB, Premiere media ~2.3 GB) | |
 
-### Setup (once per PC)
+**NVIDIA GPU (NVENC).** Video encoding uses the GPU's NVENC encoder by default (final export about 1 min instead of 3).
+Without an NVIDIA GPU, or without an ffmpeg that can talk to your driver, the pipeline says so and falls back to the CPU
+encoder (x264) on its own: same result, just slower. Force the CPU with `ENCODER=x264`. If your ffmpeg reports *"Driver
+does not support the required nvenc API version"*, either update the NVIDIA driver or point `FFMPEG_NVENC` at an ffmpeg
+7.x build (see [Common problems](#7-common-problems)).
 
-```powershell
-git clone https://github.com/longmdl/ac-ai-director
-cd ac-ai-director
-pip install numpy pillow scipy aiohttp
-pip install -e python                       # the bridge + ai-director CLI
-copy pipeline\acd_config.example.ini acd_config.ini   # then edit the paths in it
-```
+### Software
 
-1. **Camera app**: drag `dist/ai_director_v0.3.0.zip` onto Content Manager and click Install (details below).
-2. **AC graphics**: apply [docs/GRAPHICS_SETTINGS.md](docs/GRAPHICS_SETTINGS.md) (60 fps cap, 1-face reflections) and turn
-   off HUD apps on the replay desktop.
-3. **OBS**: `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` ([docs/OBS_SETUP.md](docs/OBS_SETUP.md)).
-4. **Fonts** (Alexandria, Inter, Roboto; OFL): `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install_fonts.ps1`.
-5. **Premiere panel** (optional): `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install.ps1`, then
-   restart Premiere: the bridge starts by itself. Agents can then open and drive Premiere with `premiere_ctl.py`. Undo: `uninstall.ps1`. See [pipeline/premiere_panel/README.md](pipeline/premiere_panel/README.md).
-6. **Voice tools** (optional): `python -m venv %USERPROFILE%\voice-env` and `%USERPROFILE%\voice-env\Scripts\pip install faster-whisper`,
-   then set `voice_py` in `acd_config.ini`.
+| What | Tested version | Needed for |
+|---|---|---|
+| **Assetto Corsa** (Steam) | 1.16.4 | the replays |
+| **Content Manager** | latest | starting replays, installing the camera app |
+| **Custom Shaders Patch (CSP)** | 0.3.2-preview76 | the camera app (Lua) |
+| **OBS Studio** | 32.1.1 | real-time recording |
+| **Adobe Premiere Pro** | 2024 (24.x) | the editable project (optional: the MP4s don't need it) |
+| **Python** | 3.10 or newer (tested 3.13.1) with `numpy pillow scipy aiohttp` | bridge + pipeline |
+| **ffmpeg** on PATH | 7.x or newer | every media step |
+| **faster-whisper** in a second Python env | 1.2.1 | voice timing + voice QA |
+| **Claude Code** or **Codex** | current | the agent that runs it all |
+| Git | any | cloning the repo |
+| Fish Audio API key (optional) | | text-to-speech guide/fallback voice only; you normally record your own voice |
 
-### Make a video
+---
 
-Open your agent in the repo folder and ask, for example: *"New SUM academy video from replay X: find the lap-1 incidents,
-plan 25 shots, record them, and build the video with my voice-over in voice/user_raw."* The agent follows
-[AGENTS.md](AGENTS.md). By hand:
+## 2. One-time setup
+
+Work through this list once per PC. Each step says how to undo it.
+
+- [ ] **Clone and install Python packages**
+  ```powershell
+  git clone https://github.com/longmdl/ac-ai-director
+  cd ac-ai-director
+  pip install numpy pillow scipy aiohttp
+  pip install -e python
+  ```
+- [ ] **Voice tools** (separate env so its packages don't clash):
+  ```powershell
+  python -m venv %USERPROFILE%\voice-env
+  %USERPROFILE%\voice-env\Scripts\pip install faster-whisper
+  ```
+- [ ] **Config file.** `copy pipeline\acd_config.example.ini acd_config.ini` and fill in your paths: AC root, AC
+  Documents folder, Content Manager exe, OBS bin folder, the voice-env python, Premiere folder. Any value can also come
+  from an environment variable `ACD_<KEY>`.
+- [ ] **Camera app.** Drag `dist/ai_director_v0.3.0.zip` (also on the [Releases](https://github.com/longmdl/ac-ai-director/releases)
+  page) onto the Content Manager window and click **Install**. Undo: delete `<AC root>\apps\lua\ai_director`.
+  Details: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
+- [ ] **AC graphics for smooth replays.** Apply [docs/GRAPHICS_SETTINGS.md](docs/GRAPHICS_SETTINGS.md): 60 fps cap,
+  reflections 1 face per frame, mirrors every other frame. Back up your `Documents\Assetto Corsa\cfg` first.
+- [ ] **HUD apps off while recording.** Close broadcast HUD apps (for example CMRT Broadcast HUD) on the replay desktop:
+  they can freeze the game for several seconds and make the takes choppy.
+- [ ] **OBS profile.** `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` adds an
+  `AI_Director` profile and scene collection (game capture of `acs.exe`, game audio only, NVENC). Your own profiles are not
+  touched; undo by deleting the profile in OBS. [docs/OBS_SETUP.md](docs/OBS_SETUP.md).
+- [ ] **Fonts** (Alexandria, Inter, Roboto; free OFL fonts):
+  `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install_fonts.ps1`.
+- [ ] **Premiere bridge (SUM Bridge)**, lets the agent open Premiere and build the project with no clicks:
+  `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install.ps1` in your own terminal, then restart Premiere.
+  It starts by itself from then on. Undo: `pipeline\premiere_panel\uninstall.ps1`.
+  [pipeline/premiere_panel/README.md](pipeline/premiere_panel/README.md).
+
+---
+
+## 3. Make your first video
+
+Open Claude Code or Codex in the repo folder and say what you want, for example:
+
+> New SUM academy video from replay `my_race.acreplay`: find the lap-1 incidents, write a 14-line script, plan about 25
+> shots, record them, and build the video with my voice-over.
+
+The agent follows [AGENTS.md](AGENTS.md) and walks through these steps with you:
+
+1. **Script.** The agent analyses the replay (speed, brake, gear, contacts, spins, passes for every car) and proposes a
+   script built only on moments that really happened. You approve it.
+2. **Read-along voice script.** You get the lines numbered 01, 02, ... with pauses marked
+   ([template](docs/VOICEOVER_SCRIPT_TEMPLATE.md)).
+3. **Record your voice.** One file per line, `01.wav`, `02.wav`, ... into `_files\voice\user_raw\`. The agent cleans and
+   times them.
+4. **Replay and camera plan.** The agent picks the replay moments and plans each shot (drone, orbit, tripod, keyframe
+   paths), takes test stills and runs the camera gates (no camera inside walls, under the ground or through cars).
+5. **Record.** AC plays the replay, the camera app flies the shots and OBS records each one in real time with AC's sound.
+   Leave the PC alone meanwhile: AC has to stay the front window.
+6. **Build.** Overlays and captions, sound effects, audio mix (−16 LUFS), `final.mp4`, the 15 s cut, SRT subtitles and
+   720p previews. About 15 minutes for a 2–3 minute video.
+7. **QA.** The gates below run automatically; nothing is delivered while one fails.
+8. **Premiere.** The agent builds `<video>.prproj` with every shot on the timeline and the text as live, editable layers.
+9. **Share.** Upload `final.mp4`, the `.prproj` and the `premiere_media` folder together (for example to Google Drive).
+   Whoever opens the project clicks **Locate** once on the "media offline" prompt and points it at their copy of
+   `premiere_media`; Premiere finds the rest.
+
+By hand, the same steps are:
 
 ```powershell
 python pipeline\tools\new_project.py my_video --title "My video" --replay my_race.acreplay --track shanghai
-# write projects\my_video\_files\docs\script.txt and edit scripts\plan.py (shots) + scripts\edit.py (timing)
 python pipeline\tools\run_pipeline.py projects\my_video analyse
-# start AC on the replay + bridge + OBS (docs/SETUP_AND_LAUNCH.md), then:
-python pipeline\tools\run_pipeline.py projects\my_video record
-# put the voice-over in _files\voice\user_raw\01.wav .. (template: docs/VOICEOVER_SCRIPT_TEMPLATE.md), then:
+python pipeline\tools\run_pipeline.py projects\my_video record      # AC + bridge + OBS running (docs/SETUP_AND_LAUNCH.md)
 python pipeline\tools\run_pipeline.py projects\my_video voice edit comp mix deliver premiere
 ```
 
-Output: `projects/my_video/final.mp4`, `<name>.prproj`, `premiere_media/`, and in `_files/deliverables/` the 15 s cut,
-SRT and 720p previews.
+---
 
-**Rebuilding the example's media.** Footage, voices and music are not in git. To rebuild `premiere_media/` for
-`examples/turn1_survival` you need its replay (or your own: change `replay=` in `_files/project.ini` and re-plan): run
-the `record` stage, add a voice-over, then `voice edit comp mix deliver premiere`. The shipped `turn1_survival.prproj` and
-XML show the finished timeline layout; their media will be offline until you rebuild or relink.
+## 4. QA gates: what each one blocks
 
-### QA gates (a delivery or Premiere build is refused while any fails)
+| Gate | Script | Blocks |
+|---|---|---|
+| Camera gates | `gates.py` | camera inside geometry, under the ground, through cars |
+| Overlay QA | `comp.py qa` | text or cards overlapping, uneven gaps, text outside the safe area (every frame) |
+| Voice QA + timeline lint | `voice_qa.py` | clipped last words, loud tails, missing fades, last word not heard by speech-to-text, overlapping or masked voice, the 15 s cut muting mid-word, Premiere XML/media mismatch, stale .prproj |
+| Motion lint | `motion_lint.py` | held, cloned or retimed frames and any speed/fps filter. AC lag already in the raw takes is only listed in a one-line *stutter report* for you to check by eye (`MOTION_STRICT=1` makes it fail) |
 
-- **Camera gates** (`gates.py`): no camera inside geometry, under the ground or through cars.
-- **Overlay QA** (`comp.py qa`): every frame's text and cards checked for overlaps, uneven gaps and safe area.
-- **Voice QA + timeline lint** (`voice_qa.py`): no clipped last words or loud tails, fades in place, last word heard by
-  speech-to-text, no overlaps or masking, the 15 s cut never mutes mid-word, Premiere XML and media match, .prproj fresh.
-- **Motion lint** (`motion_lint.py`): no held, cloned or retimed frames and no speed/fps filters (these fail). AC lag in the
-  raw takes (3+ identical frames) is listed in a one-line stutter report for you to check by eye; `MOTION_STRICT=1` fails on it.
+House rules the gates and agent keep: real-time footage with AC's own sound (no slow motion, no fake engine sounds),
+captions in Alexandria Bold yellow `#D1DD29`, never naming a driver who makes a mistake. Full style:
+[docs/SUM_STYLE_GUIDE.md](docs/SUM_STYLE_GUIDE.md).
 
-## Speed
+---
 
-A full 137 s video renders in about 10 minutes with 4 worker processes (`JOBS=4`); a re-run with nothing changed takes
-seconds, because shots whose inputs did not change are skipped (`FORCE=1` re-renders) and the overlay QA reuses the render's
-per-frame checks. Close the project in Premiere before rendering: it locks the media files. Details and measurements:
-[docs/EDIT_QC_DELIVER.md](docs/EDIT_QC_DELIVER.md#speed-from-26-dec-2026-output-pixel-identical-to-the-old-path).
+## 5. Driving it with Claude Code or Codex
 
-## Camera director
+- Open the agent **in this repo folder on the same PC as AC** (the bridge only listens on `127.0.0.1`, so cloud-only
+  agents can't reach the game).
+- It reads [AGENTS.md](AGENTS.md) (Claude Code reads it through [CLAUDE.md](CLAUDE.md)): the boot sequence, the camera
+  API, the pipeline, the QA rules and the house style.
+- Ask in plain words. Good first requests: *"check the bridge and list the cars"*, *"give me a slow orbit on the leader"*,
+  *"make a highlight of lap 1"*.
+- The agent asks before anything that can't be undone (publishing, deleting, changing settings outside the project).
 
-### 1. Install the camera app with Content Manager
+---
 
-1. Download **`ai_director_v0.3.0.zip`** from [`dist/`](dist/ai_director_v0.3.0.zip) (open it on GitHub and click the download button).
-2. Open Content Manager and **drag the zip onto its window**. An install banner appears at the top; click **Install**. CM copies it to `<AC root>\apps\lua\ai_director\`.
-   - No drag and drop? Unzip it and copy the `apps` folder into your AC root (`C:\Program Files (x86)\Steam\steamapps\common\assettocorsa`), merging folders.
-3. Start any session in AC, or open a replay (replays are where this shines).
-4. Open the in-game apps sidebar (move the mouse to the right edge of the screen) and click **AI Director**. The window shows the bridge status and has a **Start FPV chase** button, which works even without the bridge.
+## 6. Speed
 
-To update, drag the new zip onto CM again. To uninstall, delete `apps\lua\ai_director`.
+Building the 137 s example from recorded takes to finished files takes about 15 minutes, summed from stages timed one by
+one on an RTX 3070 laptop (render about 10 min with 4 worker processes; final export about 1 min with NVENC). Re-running
+with nothing changed takes seconds: shots whose inputs didn't change are skipped (`FORCE=1` re-renders) and the overlay
+QA reuses the render's per-frame checks. To time a clean end-to-end build on your machine (caches cleared, in a scratch
+mirror): `python tools/bench.py <label> [--encoder x264]`, run from `examples/turn1_survival/_files`.
 
-### 2. Run the bridge
+---
 
-The bridge is a small local server on `127.0.0.1:9787` (never exposed to your network). The game connects out to it, and anything that can make an HTTP request can then drive the camera.
+## 7. Common problems
 
-```powershell
-git clone https://github.com/longmdl/ac-ai-director
-cd ac-ai-director\python
-pip install -e .
-ai-director-bridge          # leave this running
-```
-
-With AC running and the app loaded, the AI Director window should say `connected (websocket)` (or `http`, the poll fallback, which also works). Check it from a second terminal:
-
-```powershell
-ai-director ping
-ai-director cars
-ai-director shot orbit radius=8 rate=30
-ai-director release
-```
-
-### 3. Wire it to a coding agent (Claude Code, Codex, Antigravity, Cursor, ...)
-
-There is no agent-specific plugin: any agent that can run terminal commands can direct the camera through the `ai-director` CLI, or with plain HTTP. Setup is the same for all of them:
-
-1. Keep `ai-director-bridge` running and AC open with the app loaded.
-2. Open your agent in this repo folder. It picks up [`AGENTS.md`](AGENTS.md) (Codex, Antigravity, Cursor and most others read it; Claude Code reads it through [`CLAUDE.md`](CLAUDE.md)), which tells it what commands exist and the rules to follow.
-3. Ask in plain words, for example:
-   > A replay is loaded in AC. Check the bridge, list the cars, then give me a slow 180° orbit on the leader, cut to a low tripod at the apex for the car behind, and finish with a drone chase. Tweak the framing until it looks good, then release the camera.
-
-The agent must run on the same PC as AC, because the bridge only listens on `127.0.0.1`. Cloud-only agents can't reach it.
-
-#### Calling the bridge directly
-
-Every command is one JSON POST, so you can also wire it from your own scripts, Node, OBS scripts, etc.:
-
-```bash
-curl -s -X POST http://127.0.0.1:9787/command \
-  -H "Content-Type: application/json" \
-  -d '{"cmd": "set_camera_shot", "params": {"shot_type": "orbit", "params": {"radius": 8, "rate": 30}}}'
-```
-
-Response: `{"ok": true, "data": {...}, "error": null}`. `GET /status` shows whether the game is connected. Requests from web pages (with an `Origin` header) are refused on purpose.
-
-#### Commands at a glance
-
-| cmd | what it does |
+| Problem | Fix |
 |---|---|
-| `ping`, `get_state`, `list_cars` | health check, camera/replay state, cars with index, driver and speed |
-| `get_shot_defaults {shot_type}` | every param of a shot with default, range and a one-line doc (agents should call this first) |
-| `set_camera_shot {shot_type, params, blend_in?, transition?}` | start a shot; `transition` = `blend`, `cut`, `dip_black`, `dip_white` |
-| `update_shot_params {params}` | live-tweak the running shot |
-| `focus {car, transition?}` | switch the focused car |
-| `record_take`, `stop_take`, `list_takes`, `import_dronecampro {slot}` | record and reuse camera moves |
-| `set_camera_fx {shake?, punch?, ...}` | handheld shake and punch-ins |
-| `replay_drive`, `shot_run` | scripted replay speed and timed shot sequences |
-| `release_camera {blend_out?}` | hand the camera back to AC |
+| OBS opens in **safe mode** / asks to start normally | Click *Run Normally*. It happens after OBS was closed badly; don't kill OBS from Task Manager. |
+| OBS writes no file | Check the safe-mode prompt above, and that the `AI_Director` profile's recording path exists. |
+| Choppy takes | Apply the graphics settings, close HUD apps, let the replay run ~15 s before recording, watch GPU temperature (`nvidia-smi`): at ~88 °C a laptop GPU throttles hard. Minimise AC between batches to cool it. |
+| AC loses focus during recording | Don't use the PC while recording; the scripts bring `acs.exe` to the front before each take. |
+| **Resolve Fonts** dialog in Premiere | Install the fonts (setup step). If it still lists a font, close the dialog with *Close*, not *OK*, so Premiere doesn't swap fonts in your project. |
+| **Media offline** after copying a project | Click *Locate*, pick one file in your `premiere_media` folder; Premiere relinks the rest. |
+| `comp.py` stops: *"... is open in another program"* | Premiere holds the media while the project is open. Close the project in Premiere, render, then rebuild the project. |
+| Premiere doesn't answer jobs | Run `python pipeline\premiere_panel\premiere_ctl.py status`: it says if a dialog is waiting. Keep the PC awake and signed in during a build. Fallback: *Window > Extensions > SUM Bridge*. |
+| *"Driver does not support the required nvenc API version"* | Newer ffmpeg builds need a newer NVIDIA driver. Update the driver, or set `FFMPEG_NVENC` to an ffmpeg 7.x `ffmpeg.exe`. Without either, the pipeline uses x264 by itself. |
+| Camera app missing from the apps sidebar | CSP missing or too old, or the zip went to the wrong place: it must end up as `apps\lua\ai_director\manifest.ini`. |
+| `bridge not reachable` | Start `ai-director-bridge` (or `python -m ai_director_bridge.server`); nothing else may use port 9787. |
 
-The CLI wraps all of these: run `ai-director --help`, or `ai-director raw '{"cmd": "...", "params": {...}}'` for anything else. In Windows PowerShell 5.1, escape the inner quotes or they get stripped: `ai-director raw '{\"cmd\": \"ping\"}'`.
+---
 
-### Camera troubleshooting
-
-- **App not in the apps sidebar:** CSP is missing or too old, or the zip landed in the wrong folder. The path must be `apps\lua\ai_director\manifest.ini`.
-- **Window says disconnected:** start `ai-director-bridge` first; the app reconnects on its own.
-- **`bridge not reachable`** from the CLI: the bridge isn't running, or something else is using port 9787.
-- **Depth of field does nothing:** `dof=true` needs YEBIS post-processing turned on in AC/CM video settings.
-
-## Repo layout
+## 8. Where things are
 
 ```
-lua/ai_director/            CSP Lua camera app (what the zip installs to apps\lua\ai_director)
-python/                     local bridge (aiohttp, 127.0.0.1:9787) + ai-director CLI
-pipeline/acd_core.py        path config (env > acd_config.ini > defaults)
-pipeline/sum_style/         house text style module + OFL fonts + SUM logo
-pipeline/premiere_panel/    SUM Bridge CEP panel, installers, live-text .prproj writer, job runner + helper jobs
-pipeline/obs/               OBS profile + scene collection + installer
-pipeline/tools/             new_project.py, run_pipeline.py
-examples/turn1_survival/    worked example: all scripts, plan, voice script, SRT, Premiere project + XML
-docs/                       setup, camera API, shot library, pipeline, QA gates, style guide, graphics, voice template
+lua/ai_director/            CSP Lua camera app (what the zip installs)
+python/                     local bridge (127.0.0.1:9787) + ai-director CLI
+pipeline/                   config, house style + fonts, Premiere panel, OBS profile, tools
+examples/turn1_survival/    worked example: scripts, plan, voice script, SRT, Premiere project + XML, benchmark
+docs/                       camera API, shot library, pipeline, QA gates, style guide, graphics, voice template
 tests/                      Lua (mock CSP) + Python tests
-dist/                       Content Manager install zips
+dist/                       Content Manager install zip
 ```
 
-## For developers
+Developers: `pytest tests/python`, `luajit tests/lua/test_director.lua`; live-link the Lua app with
+`scripts\install_lua_app.ps1` (elevated PowerShell).
 
-Live editing: from an elevated PowerShell, `powershell -ExecutionPolicy Bypass -File scripts\install_lua_app.ps1` links `apps\lua\ai_director` to the repo (`-Copy` to copy instead). Tests:
-
-```bash
-luajit tests/lua/test_director.lua
-luajit tests/lua/test_shots.lua
-pytest tests/python
-```
-
-## Credits and licences
-
-Fonts in `pipeline/sum_style/fonts` are under the SIL Open Font License (licence files alongside). The SUM logo belongs to
-Saigon United Motorsport. Premiere's "Basic Title" template is read from your own Premiere install and never shipped.
-Shot library studied from Drone Camera Pro (see docs/DRONECAMPRO_NOTES.md).
+Fonts in `pipeline/sum_style/fonts` are under the SIL Open Font License. The SUM logo belongs to Saigon United Motorsport.
+Premiere's "Basic Title" template is read from your own Premiere install and never shipped. Shot library studied from Drone
+Camera Pro (docs/DRONECAMPRO_NOTES.md).

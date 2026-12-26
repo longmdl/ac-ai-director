@@ -125,6 +125,27 @@ The fonts are loaded from that folder by path, so nothing is installed system-wi
 
 The logo `sum_style\sum_logo_full.png` (846x432, alpha) is matted from a reference end card. Swap in the original vector logo if the team can share it.
 
+## Title box: default for titles and highlight cards (set by the user, 26 Dec 2026; new videos only)
+The big title (e.g. "4 LỖI SAI / Ở TURN 1") and the highlight headers ("LỖI 1", "CÁCH SỬA", ...) sit in the house title box,
+redrawn from the user's reference (`turn1_survival/_files/docs/title_box_ref/reference.jpg`):
+- **Panel:** solid lime `#D1DD29` (the reference measures `#D6DE26`; unified with the caption yellow), top-left and
+  bottom-right corners cut (115 x 100 px at 1237 x 433, same angle at every size).
+- **Outline:** black, the same shape offset down-right (+34, +37 at 1237 x 433; proportional), stroke 7 (proportional,
+  min 2.5 px), round caps. Top edge: 3 dashes, a gap with 6 short diagonal hatch strokes near the right, then a dash running
+  into the right side. Bottom edge: two short dashes, then a long one running into the bottom-right cut. Left side and
+  top-left cut solid.
+- **Text:** black Alexandria Black, ALL CAPS, centred in the panel; padding 0.75 x text size left/right, 0.42 x top/bottom;
+  line pitch 1.3 x size (room for Ỗ/Ở). Header sub-line: white Alexandria SemiBold 46 with the house outline, below the box.
+- **Motion:** one entrance, `box_enter`: scale 0.92 -> 1 with alpha 0 -> 1 over 0.18 s (11 frames), ease-out cubic (the
+  same curve as every panel). No exit animation beyond the section cut/fade.
+- **Code:** `sum_style.TITLE_STYLE = "box"` (default) makes `title()` and `header()` draw it (`boxed_title()`); the box itself is
+  `title_box(w, h)` (RGBA, cached) or `title_box_svg(w, h)`. It registers as a card for the overlay QA gate. Turn 1 v1-v6
+  keep the old outlined lime titles (`TITLE_STYLE = "classic"` in their comp.py).
+- **Premiere:** `sum_style/assets/title_box_header.png`, `title_box_title.png` (1080 x 1920, transparent, at the header and title
+  positions) and `*_in.mov` (ProRes 4444 with alpha, the entrance, 0.5 s); put the live text layer on the track above.
+  Scalable master: `sum_style/assets/title_box.svg`.
+- Sample: `turn1_survival/_files/docs/title_box_sample.png`.
+
 ## Overlay design rules (panels, telemetry, stat cards, arrow labels, end card)
 
 Set by the user for v3. Captions and the big titles keep the brand spec above. Everything drawn on a panel follows these rules. The values are the defaults in `sum_style.py`.
