@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>SUM Bridge</title>
+<style>body{background:#232323;color:#ccc;font:12px sans-serif;margin:8px}</style></head>
+<body><b>SUM Bridge</b> (AI Director pipeline)<div id="s">starting…</div>
+<script>
+// Runs ExtendScript jobs that the AI Director pipeline drops into pipeline/premiere_panel/jobs/*.jsx.
+// Each job's result (or error) is written to <job>.out and the job is renamed to <job>.done. Nothing else.
+var fs=require('fs'), path=require('path');
+// jobs folder: written by install.ps1 into jobs_dir.txt next to this file (pipeline/premiere_panel/jobs of your checkout)
+var HERE=decodeURIComponent(window.location.pathname).replace(/^\/([A-Za-z]:)/,'$1').replace(/\/[^\/]*$/,'');
+var JOBS; try{ JOBS=fs.readFileSync(path.join(HERE,'jobs_dir.txt'),'utf8').trim(); }catch(e){ JOBS=path.join(HERE,'jobs'); }
+var busy=false, st=document.getElementById('s');
+function tick(){
+  if(busy) return;
+  var f; try{ f=fs.readdirSync(JOBS).filter(function(n){return /\.jsx$/.test(n);}).sort()[0]; }catch(e){ st.textContent='no jobs folder'; return; }
+  if(!f){ st.textContent='idle '+new Date().toLocaleTimeString(); return; }
+  busy=true; var p=path.join(JOBS,f).replace(/\\/g,'/'); st.textContent='running '+f;
+  var s="try{ String($.evalFile('"+p+"')) }catch(e){ 'ERROR: '+e.toString()+' line '+e.line }";
+  window.__adobe_cep__.evalScript(s,function(r){
+    try{ fs.writeFileSync(p+'.out', String(r)); fs.renameSync(p, p.replace(/\.jsx$/,'.done')); }catch(e){}
+    busy=false; st.textContent='done '+f;
+  });
+}
+setInterval(tick,1000);
+</script></body></html>

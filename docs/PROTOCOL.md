@@ -74,7 +74,7 @@ Unknown params or wrong types are rejected; numbers are clamped to safe ranges.
 
 ## Commands added in v0.2 (shot library)
 
-Full param reference and recipes: [SHOTS.md](SHOTS.md). Background: [DRONECAMPRO_NOTES.md](DRONECAMPRO_NOTES.md).
+Full param reference and recipes: [SHOTS.md](../ac_app/SHOTS.md). Background: [DRONECAMPRO_NOTES.md](DRONECAMPRO_NOTES.md).
 
 | cmd | params | returns |
 |---|---|---|

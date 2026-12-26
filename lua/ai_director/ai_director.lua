@@ -67,6 +67,8 @@ end)
 
 local testDistance = 6.0
 local testHeight = 1.8
+local f1Index = 1
+local f1Mirror = false
 
 local function boolText(b) return b and 'yes' or 'no' end
 
@@ -117,4 +119,18 @@ function script.windowMain(dt)
   if ui.button('Tripod (zoom lock)') then try('tripod', { zoom = 'lock' }) end
   ui.sameLine()
   if ui.button('Heli (world)') then try('drone_follow', { heading = 'world', offset = { 0, 25, -10 } }) end
+
+  ui.separator()
+  ui.text('F1 (2025) study shots')
+  local names = director.f1Presets
+  ui.combo('##f1', names[f1Index], function ()
+    for i, name in ipairs(names) do
+      if ui.selectable(name, i == f1Index) then f1Index = i end
+    end
+  end)
+  if ui.button('Start study shot') then
+    try('f1_study', { preset = names[f1Index], mirror = f1Mirror })
+  end
+  ui.sameLine()
+  if ui.checkbox('Other side', f1Mirror) then f1Mirror = not f1Mirror end
 end

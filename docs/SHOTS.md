@@ -1,4 +1,4 @@
-# Shot library (v0.2)
+# Shot library (v0.3)
 
 Every shot is started with `set_camera_shot {shot_type, params, blend_in?, transition?, transition_time?}` and
 live-tweaked with `update_shot_params {params}`. `get_shot_defaults {shot_type}` returns every param with its
@@ -76,6 +76,16 @@ Keys: `t` (s, increasing), `pos`, optional `look` (aim point, same space; defaul
 `roll`, `fov`, `focusDistance`, `ease` (`linear|in|out|in_out|smooth`, easing *into* this key). Channels
 inherit from the previous key. `space = world` puts keys in world coordinates (crane over a hairpin while
 the car drives through). `clock = real` ignores replay speed. 2 to 64 keys.
+
+## `f1_study`, `swish_pan`, `pass_cam` (v0.3)
+
+From studying *F1* (2025). `f1_study {preset, car, mirror, format}` is the one to use: 19 named shots, described in
+[F1_STUDY.md](F1_STUDY.md) with timing, order of shots and tips. They are built on `drone_follow` and two new cameras:
+
+- `swish_pan`: bolted to the car, holds `panFrom`, whips to `panTo` in `panTime` s after `holdBefore`. `mount` is
+  `[right, up, forward]` in car sizes (1 = edge of the body, roof, nose), so it fits any car. `clearBody` keeps it out of the bodywork.
+- `pass_cam`: planted `lead` m ahead along the track, `side` m from the racing line or the track edge.
+  `pass` = `whip` (whip round as the car goes by), `hold` (never moves) or `track`. `moveRate` flies it against the traffic.
 
 ## Takes: record a move once, reuse it on any car
 
