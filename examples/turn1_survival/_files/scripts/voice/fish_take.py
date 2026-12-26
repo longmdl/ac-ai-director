@@ -1,7 +1,8 @@
 """Fish voice 525d5f98 (Giong nam tre ro rang) takes of script.txt, one full take per line.
 usage: python fish_take.py [line numbers to (re)take, 1-based]   -> voice/takes/L{n}_v{k}.wav"""
 import os, sys, glob, requests
-key = lambda: os.environ.get("FISH_API_KEY") or os.environ["FISH_KEY"]  # key only from env, never stored
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import acd
+key = acd.fish_key   # env FISH_API_KEY / FISH_KEY, else .env in the checkout; never printed
 HERE = os.path.abspath("voice"); ROOT = os.path.abspath(".")   # run from _files
 RID = os.environ.get("FISH_VOICE", "85754f9bd0824b5d9174d4a9ed2696f1"); SPEED = float(os.environ.get("SPEED", "1.1"))
 H = {"Authorization": f"Bearer {key()}", "Content-Type": "application/json", "model": "drama-3"}

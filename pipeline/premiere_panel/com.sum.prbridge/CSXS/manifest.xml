@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.sum.prbridge" ExtensionBundleVersion="1.0.0" ExtensionBundleName="SUM Bridge"
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.sum.prbridge" ExtensionBundleVersion="1.1.0" ExtensionBundleName="SUM Bridge"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <ExtensionList><Extension Id="com.sum.prbridge.panel" Version="1.0.0"/></ExtensionList>
+  <ExtensionList><Extension Id="com.sum.prbridge.panel" Version="1.1.0"/><Extension Id="com.sum.prbridge.auto" Version="1.1.0"/></ExtensionList>
   <ExecutionEnvironment>
     <HostList><Host Name="PPRO" Version="[22.0,99.9]"/></HostList>
     <LocaleList><Locale Code="All"/></LocaleList>
@@ -17,6 +17,18 @@
         <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
         <UI><Type>Panel</Type><Menu>SUM Bridge</Menu>
           <Geometry><Size><Height>120</Height><Width>320</Width></Size></Geometry></UI>
+      </DispatchInfo>
+    </Extension>
+    <!-- invisible: starts with Premiere, no click needed -->
+    <Extension Id="com.sum.prbridge.auto">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./auto.html</MainPath>
+          <CEFCommandLine><Parameter>--enable-nodejs</Parameter><Parameter>--mixed-context</Parameter></CEFCommandLine>
+        </Resources>
+        <Lifecycle><AutoVisible>false</AutoVisible>
+          <StartOn><Event>applicationActivate</Event><Event>com.adobe.csxs.events.ApplicationActivate</Event></StartOn></Lifecycle>
+        <UI><Type>Custom</Type><Geometry><Size><Height>1</Height><Width>1</Width></Size></Geometry></UI>
       </DispatchInfo>
     </Extension>
   </DispatchInfoList>

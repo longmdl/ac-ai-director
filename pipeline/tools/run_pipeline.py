@@ -11,7 +11,7 @@ stages:
   comp      LIVE_TEXT=1 comp.py (all shots -> seg/), comp.py qa  (overlay QA gate)
   mix       sfx.py, mix3.py
   deliver   deliver2.py  (motion lint + voice/timeline gates run first) -> ../final.mp4, cut15, SRT, previews, ../premiere_media
-  premiere  premiere_live.py, premiere_xml.py, premiere_build.py, then the SUM Bridge job (Premiere open, panel loaded)
+  premiere  premiere_live.py, premiere_xml.py, premiere_build.py, then the SUM Bridge job (starts Premiere if needed; stops if a project is open)
 Env/ini: project.ini [project] voice_dir, version; MOTION_STRICT=1 (default) fails on any AC lag in the used raw ranges."""
 import os, sys, subprocess, configparser
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

@@ -1,4 +1,4 @@
-# Installs the SUM Bridge CEP panel for Premiere Pro (current user only) and allows unsigned panels.
+# Installs the SUM Bridge extension (starts by itself with Premiere, plus a manual panel) for Premiere Pro (current user only) and allows unsigned panels.
 # Undo: delete %APPDATA%\Adobe\CEP\extensions\com.sum.prbridge and set PlayerDebugMode back to 0 (or delete it).
 $src = Join-Path $PSScriptRoot 'com.sum.prbridge'
 $jobs = Join-Path $PSScriptRoot 'jobs'
