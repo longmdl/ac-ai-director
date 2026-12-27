@@ -127,7 +127,7 @@ def timeline(premiere=True, prproj=True):
         chk("premiere", "xml_raw_off", all(r == "FALSE" for r in raw), f"RAW reference enabled flags {raw}")
         pm = "../premiere_media/audio/voice.wav"; ok = os.path.exists(pm)
         if ok:   # mix3 writes the stem gain-matched to the mix: same audio, any constant gain
-            q = rd(pm); ok = len(q) == len(vo) and np.corrcoef(q[::4], vo[::4])[0, 1] >= .999
+            q = rd(pm); n = min(len(q), len(vo)); ok = abs(len(q) - len(vo)) <= 1 and np.corrcoef(q[:n:4], vo[:n:4])[0, 1] >= .999      # one sample: the video's length does not always end on a whole one
         chk("premiere", "media_voice", ok, "premiere_media/audio/voice.wav must be audio/voice.wav (gain-matched), same length")
         pj = f"../{NAME}.prproj"
         if prproj and os.path.exists(pj): chk("premiere", "prproj_fresh", os.path.getmtime(pj) >= os.path.getmtime(xp), "rebuild the Premiere project (premiere_build.py) after the XML changed")
