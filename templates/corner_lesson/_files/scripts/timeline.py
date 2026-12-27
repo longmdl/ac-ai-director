@@ -4,15 +4,24 @@ cut point: a word of the section's script (the next clip starts on that word), (
            or None = until the section ends. Nothing is ever slowed down or sped up. Check with:  python scripts/edit.py"""
 from facts import CORNER, AP, Z, TURN, t_at
 def place(role, s, lead=1.): return ("T", float(t_at(role, s)) - lead)
-# few cuts: about 6 s per clip. One idea = one held clip; never cut between braking and the exit; the teaching sections are seen from above
+def until(role, s, lead=0.): return ("E", float(t_at(role, s)) - lead)     # the clip ENDS at that moment: start the next clip with place() of the same moment, and the movement goes on without a jump
+# few cuts: about 6 s per clip. One idea = one held clip; never cut between braking and the exit, never jump back inside an explanation; the teaching sections are seen from above
 SEC = [
  (1, [("c01", "s1_chase", place("slow", CORNER["brake"], 1.2), "Vậy"), ("c02", "s1_end", place("slow", Z - 100, 2.4), None)]),
  (2, [("c03", "s2_pack", 1.2, "Hôm"), ("c04", "s2_air", .6, None)]),
- (3, [("c05", "s3_brake", place("slow", CORNER["brake"], .8), "Tới"), ("c06", "s3_map", place("slow", CORNER["brake"], 1.2), "Vào"), ("c06b", "s3_glide", place("slow", AP, 1.6), None)]),
- (4, [("c07", "s4_map", place("best", CORNER["brake"], 1.6), "Nhờ"), ("c08", "s4_run", place("best", CORNER["exit"], .3), None)]),
+ (3, [("c05", "s3_run", until("slow", CORNER["brake"], 1.), 2.5), ("c06", "s3_map", place("slow", CORNER["brake"], 1.), None)]),
+ (4, [("c07", "s4_map", place("best", CORNER["brake"], 1.), "Nhờ"), ("c08", "s4_run", place("best", CORNER["exit"], .3), None)]),
  (5, [("c09", "s4_map", place("best", TURN, 1.2), "Nếu"), ("c10", "s5_hero", .6, None)]),
 ]
 DUO = {"c09": ("slow", "s3_map")}      # both cars in one picture: the car of this other pass is added to the clip, level at mapview.LEVEL. Both takes must be map_cam
+# what overlays.py draws on each clip, in plain words. Before filming, the shot sense check can only know this from here. Facts only, no reasons
+SHOWS = dict(
+    c01="card: how much earlier this car is at the apex than the fastest lap", c02="card: how much it has lost to the fastest lap at the end of the straight", c03="big title", c04="card: name of the corner, number of laps compared",
+    c05="section title 'the mistake: too fast in'; label on the car: 'the car from the beginning'",
+    c06="red ring around the same car and a red line behind it; marks on the road at turn-in and apex; card with both cars' turn-in speeds; then the stretch where it waits, and a red mark where it gets on the throttle",
+    c07="section title 'the right way: the fastest lap'; green ring and line; marks on the road: where it brakes, where it gets on the throttle (green) and where the other car did (red); card with the metres between them",
+    c08="graph that grows along the straight: the gap between the two cars at every point", c09="both cars in the same picture, side by side from the same start, red 'fast in' and green 'slow in', each with its line; live card: who leads and by how much",
+    c10="end card")
 PAUSE = {}                  # {section: seconds of picture with no voice after it}, e.g. {1: 3.0} for a spin; AC's own sound comes up there
 TITLE = (2, "vào")          # the big title lands on this word; the music drop lands here too
 LEAK = (2, 5)               # sections that start with the warm light leak; every other section change is a whip

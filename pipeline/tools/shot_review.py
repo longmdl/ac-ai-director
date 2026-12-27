@@ -141,6 +141,7 @@ class Project:
                 sh.save(os.path.join(s.dir, f"sheet_{int(n):02}{'abcdefgh'[q // (COLS * ROWS)]}.jpg"), quality=86)
         cam = s.stage != "final"; T = ["| section | clip | time | length | car no. |" + (" camera |" if cam else "") + " words heard | hints |", "|---" * (8 if cam else 7) + "|"]
         T += [f"| {n} | {k} | {a:.1f}-{b:.1f} | {b - a:.1f} s | {s.shot(k).get('car', '')} |" + (f" {camera(s.shot(k))} |" if cam else "") + f" {s.heard(a, b)} | {'; '.join(H[k])} |" for n, C in s.sec.items() for k, a, b in C]
+        G = getattr(sys.modules.get("timeline"), "SHOWS", {}) if cam else {}; T += ["", "Graphics planned on these clips (not in the pictures yet):"] + [f"- {k}: {G[k]}" for k, _, _ in s.shots if k in G] if any(k in G for k, _, _ in s.shots) else []
         script = open("docs/script.txt", encoding="utf-8-sig").read() if s.stage == "plan" and os.path.exists("docs/script.txt") else ""
         rest = "" if len(todo) == len(s.sec) else "\nThe other sections were reviewed before. They are in the shot list so that you know what comes before and after.\n"; end = s.shots[-1][2]
         open(os.path.join(s.dir, "pack.md"), "w", encoding="utf8").write("# First viewer review\n\n" + BRIEF.format(what=WHAT[s.stage], checks="\n".join(f"   - `{k}`: {v}" for k, v in CHECKS.items()), names=", ".join(f'"{k}": "pass or fail"' for k in CHECKS),
@@ -182,7 +183,7 @@ class Project:
         st = s.st()
         if not o.person and sum(1 for x in st["rounds"] if x["failed"]) < ROUNDS: raise SystemExit(f"accept is for after {ROUNDS} failed rounds, or for a person who watched it (--person name)")
         if not (o.person or o.reason): raise SystemExit("say what is still weak: --reason \"...\"")
-        st["accepted"] = dict(keys=s.keys(), why=f"watched by {o.person}" if o.person else o.reason, time=time.strftime("%Y-%m-%d %H:%M")); s.save(st); print("accepted" + ("" if o.person else ": tell the owner plainly what is still weak")); return 0
+        st["accepted"] = dict(keys=s.keys(), why=": ".join(x for x in (o.person and f"watched by {o.person}", o.reason) if x), time=time.strftime("%Y-%m-%d %H:%M")); s.save(st); print("accepted" + ("" if o.person else ": tell the owner plainly what is still weak")); return 0
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("project"); a.add_argument("what", choices=("pack", "check", "status", "keep", "accept")); a.add_argument("stage", choices=STAGES)
     a.add_argument("--section", type=int); a.add_argument("--reason"); a.add_argument("--person"); a.add_argument("--scripts", help="scripts of an older version"); a.add_argument("--video", help="a finished video instead of seg/"); a.add_argument("--out", help="another folder for pack and log"); o = a.parse_args()

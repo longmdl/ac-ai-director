@@ -15,7 +15,9 @@ The viewer has to follow one car through one corner. Fast cutting between close 
 5. **Put the comparison in one picture.** `DUO` in `timeline.py` adds the car of the other pass to the clip, level before the braking point. Those are the real
    recorded pixels at the real time and place, nothing is animated or retimed. The viewer sees the fast entry lead and the slow entry come past.
 6. **Close shots are accents**: a short look at the car at the start of an idea, the speed at the end of the straight, the hook, the end card.
-7. Draw only what helps: the driven line behind the car (`trail`), a ring around it (`ring`), marks that appear when the car reaches them (`stripe` with `seen`).
+7. **No rewinds inside an explanation.** End a clip with `until(role, place)` and start the next with `place(role, same place)`: the car goes on where it was. Cut to the view from
+   above about one second before braking, when the car has just come into the picture, and put a ring on it.
+8. Draw only what helps: the driven line behind the car (`trail`), a ring around it (`ring`), marks that appear when the car reaches them (`stripe` with `seen`).
 
 `python scripts\edit.py` prints the average clip length and how much of the video is seen from above, and says so when either is far from these rules.
 

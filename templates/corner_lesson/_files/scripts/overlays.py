@@ -12,14 +12,16 @@ def o_rank(cv, cam, t, T): show(cv, t, when(1, "sớm") - .1, "Tới apex", vn(F
 def o_end_gap(cv, cam, t, T): show(cv, t, when(1, "chậm") - .1, "Cuối đoạn thẳng", vn(F["slow"]["d_end"], dec(F["slow"]["d_end"])), "giây", "chậm hơn lượt nhanh nhất")
 def o_title(cv, cam, t, T): boxed(cv, "title", ["VÀO CHẬM,", "RA NHANH"], t, when(2, "vào") - .05, 640, 130)
 def o_place(cv, cam, t, T): show(cv, t, C("c04") + .2, CORNER["track"] or "Khúc cua hôm nay", CORNER["name"], None, f"{N} lượt chạy qua", w=640)
-def o_mistake(cv, cam, t, T): head(cv, t, V[3], "LỖI", "Vào cua quá nhanh")
+def o_mistake(cv, cam, t, T): head(cv, t, V[3], "LỖI", "Vào cua quá nhanh"); tag(cv, cam, slow, T, "Chiếc xe lúc đầu", dy=-150, a=fade(t, C("c05") + .3))
 def start(role): return float(t_at(role, max(A + 2, CORNER["brake"] - 25)))     # where the drawn line behind a car begins
 def o_slow_map(cv, cam, t, T):
     """the mistake from above, braking to exit in one shot"""
     trail(cv, cam, slow, T, start("slow"), BAD); ring(cv, cam, slow, T, BAD)
-    stripe(cv, cam, TURN, "Bẻ lái", REF, seen("slow", TURN, T), 130); stripe(cv, cam, AP, "Apex", REF, seen("slow", AP, T), 130)
+    k = when(3, "Vào", 1) - .1; g = F["slow"]["gas"]; w = fade(t, k) if g and g > AP + 3 else 0
+    stripe(cv, cam, TURN, "Bẻ lái", REF, seen("slow", TURN, T), 130); stripe(cv, cam, AP, "Apex", REF, seen("slow", AP, T) * (1 - w), 130)
+    if w:                                                            # the stretch where the car has to wait before the throttle
+        poly(cv, cam, driven("slow", AP, g), (255, 255, 255), w, 16); stripe(cv, cam, AP + (g - AP) / 2, "Chờ xe chậm lại", REF, w, 130, away=g + 25, width=.1); stripe(cv, cam, g, "Giờ mới lên ga", BAD, fade(t, when(3, "lên") - .1), 130, away=AP - 25)
     two(cv, t, when(3, "chạy") - .1, "Tốc độ lúc bẻ lái vào cua", ("Xe này", f"{F['slow']['v_turn']:.0f}", "km/h"), ("Lượt nhanh nhất", f"{F['best']['v_turn']:.0f}", "km/h", S.TEXT2))
-def o_wait(cv, cam, t, T): trail(cv, cam, slow, T, start("slow"), BAD, 7); ring(cv, cam, slow, T, BAD, 62); telemetry(cv, t, C("c06b") + .15, T, slow)
 def o_right(cv, cam, t, T):
     """the fastest pass on the same camera: title first, then the marks as the car reaches them"""
     k = when(4, "sớm", 1) - .1; g = dgas("slow") if F["slow"]["gas"] and F["best"]["gas"] else 0
@@ -39,4 +41,4 @@ def o_compare(cv, cam, t, T):
 CREDITS = ("Footage: Assetto Corsa replay",) + ((f"Track: {CORNER['track']}",) if CORNER["track"] else ())
 ENDCARD = when(5, "Nếu") - .1                     # None = no end card
 def o_end(cv, cam, t, T): endcard(cv, t, ENDCARD, CREDITS)
-OV = dict(c01=o_rank, c02=o_end_gap, c03=o_title, c04=o_place, c05=o_mistake, c06=o_slow_map, c06b=o_wait, c07=o_right, c08=o_graph, c09=o_compare, c10=o_end)
+OV = dict(c01=o_rank, c02=o_end_gap, c03=o_title, c04=o_place, c05=o_mistake, c06=o_slow_map, c07=o_right, c08=o_graph, c09=o_compare, c10=o_end)

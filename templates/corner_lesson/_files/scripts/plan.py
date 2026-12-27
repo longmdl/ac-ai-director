@@ -49,20 +49,19 @@ def busy(s, span=260):
     m = max(n); return m[2], -m[1]
 b, s = PASS["best"][0], PASS["slow"][0]; T = t_at
 pk, tk = busy(AP + 60)
-def map_take(role):
-    """start and length of a map_cam take: from before the comparison point until the car has left the picture"""
-    a = T(role, M.LEVEL) - 2.6; return a, max(10., T(role, min(Z - 2, M.S1 + 90)) - a + 1.5)
+def map_take(role, more=1.5):
+    """start and length of a map_cam take: from before the comparison point until `more` seconds after the car has left the picture"""
+    a = T(role, M.LEVEL) - 2.6; return a, max(10., T(role, min(Z - 2, M.S1 + 90)) - a + more)
 Q = [
  # the car that looks fast
  ("s1_chase", s, T("slow", CORNER["brake"]) - 2.6, 11.0, drone(s, **CHASE)),
- ("s1_end", s, T("slow", Z - 100) - 6.5, 9.5, end_cam(s)),
+ ("s1_end", s, T("slow", Z - 100) - 6.5, 11.5, end_cam(s)),
  # the field, the corner from the air
  ("s2_pack", pk, tk - 3.6, 8.0, pod(pk, tp(AP + 60, 1, 4, 5.5), fov=46)),
  ("s2_air", b, PASS["best"][1] + 2, 11.0, path(b, [dict(t=0, pos=tp(TURN - 17, -1, 6, 34), look=tp(AP, 0), fov=58), dict(t=14.5, pos=tp(TURN - 42, -1, 10, 56), look=tp(AP + 4, 0), fov=58)])),
- # the mistake: a short look at the car, then the whole corner from above
- ("s3_brake", s, T("slow", CORNER["brake"]) - 2.4, 6.0, brake_cam(s)),
- ("s3_map", s, *map_take("slow"), map_cam(s)),
- ("s3_glide", s, T("slow", TURN) - 2.4, 9.5, glide_cam(s, T("slow", TURN) - 2.4, 9.5)),
+ # the mistake: high behind the car towards the corner, then the whole corner from above in one piece. The road stays in the picture for the explanation
+ ("s3_run", s, T("slow", CORNER["brake"]) - 7.5, 8.0, dict(drone(s, **RUN), above=True)),
+ ("s3_map", s, *map_take("slow", 5.0), map_cam(s)),
  # the fastest pass: the same camera, then high behind the car down the straight
  ("s4_map", b, *map_take("best"), map_cam(b)),
  ("s4_run", b, T("best", CORNER["exit"]) - .8, 9.0, dict(drone(b, **RUN), above=True)),

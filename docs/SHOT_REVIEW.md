@@ -31,6 +31,8 @@ doesn't show what the words say. Somebody who has never seen the video looks at 
 
 The log is `_files\qc\shot_review.json`. It is tied to the cuts, words, cameras and rendered pictures of each section: change one and that section needs a new look.
 
+Before filming, the reviewer can't see your graphics. Describe them in `SHOWS` in `timeline.py`, facts only, or it will miss comparisons that you do draw.
+
 ## What it judges, and what not
 
 Each section gets pass or fail for: place (where is the car, what do I look at), words and picture say the same, no cut inside an explained action, pace, a big

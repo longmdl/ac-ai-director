@@ -17,8 +17,7 @@ for n, clips in SEC:
     sp = SP[n][1] - SP[n][0]; SECT[n] = cut; VO[n] = q(cut + (.15 if n == SEC[0][0] else LEAD)); end = q(VO[n] + sp + TL.PAUSE.get(n, ENDTAIL if n == LAST else TAIL))
     for i, take, r0, c in clips:
         if i in RAW: raise SystemExit(f"timeline.py: the clip name \"{i}\" is used twice")
-        r0 = round(r0[1] - T0[take], 4) if isinstance(r0, tuple) else r0
-        o1 = end if c is None else q(VO[n] + _cut(n, c)); SHOTS.append((i, cut, o1)); PIECES[i] = [(r0, round(r0 + o1 - cut, 4))]; RAW[i] = take; cut = o1
+        o1 = end if c is None else q(VO[n] + _cut(n, c)); r0 = round(r0[1] - T0[take] - (o1 - cut if r0[0] == "E" else 0), 4) if isinstance(r0, tuple) else r0; SHOTS.append((i, cut, o1)); PIECES[i] = [(r0, round(r0 + o1 - cut, 4))]; RAW[i] = take; cut = o1
 DUO = {}; DT = {}                                        # clip -> (role, take) of the added car, and how many seconds later the clip's own pass is
 for i, (role, take) in getattr(TL, "DUO", {}).items():
     if i not in RAW: raise SystemExit(f"timeline.py: DUO names the clip \"{i}\", which does not exist")
