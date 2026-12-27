@@ -79,7 +79,7 @@ Everything else in the text styling (titles, labels, credits, end card) follows 
    - social row: three round icons, 236 px across, at x = 230 / 538 / 846, y ≈ 1320 (TikTok black, Facebook #3B5998, YouTube red)
    - optionally the sponsor mark (Pixalab.co) under the icons
 7. **Picture layout:** when the source is 16:9, it is fit to the full width in the middle of the frame, and the bands above and below are filled with a blurred, zoomed copy of the same clip. Native vertical shots and cockpit cams fill the frame.
-8. **Pacing:** average shot length is about 2.3–3.6 s.
+8. **Pacing:** average shot length is about 2.3–3.6 s. (Lesson videos are different: see "Teaching shots" below.)
 
    | Reel | Cuts | Length | Average shot |
    |---|---|---|---|
@@ -94,6 +94,18 @@ Everything else in the text styling (titles, labels, credits, end card) follows 
 9. **Meme and reaction cutaways:** 0.5–2 s inserts break up the explanation, such as a cat, an anime reaction, a streamer reaction or a document screenshot with a "source" credit. Racing footage from ACC, LMU and AC, including cockpit cams with the HUD visible, makes up most of the runtime.
 10. **The voice-over leads, with the game's sound underneath.** Each reel's audio track is labelled "original sound". There is no bed of sound effects. Keep AC's own sound and the voice; don't add car SFX.
     - SUM narration voice: Fish Audio `85754f9bd0824b5d9174d4a9ed2696f1`, model drama-3 (default from v3, 21 Dec 2026).
+
+## Teaching shots (set by the user, 27 Dec 2026; for every lesson video, beats the reels' pacing)
+
+The first Okayama lesson had 43 shots of 3.2 s and the corner was hard to follow. It was rebuilt with 20 shots of 6.8 s, 60 % of the time from above.
+
+- **Held shots, one idea per shot.** About 6 s on average; teaching shots 7–12 s. No cut between braking and the exit.
+- **Mainly top-down or wide.** The same locked view from above for every pass of the corner (`map_cam`); closer shots are accents.
+- **Comparison in one picture:** both cars on the locked view, level before the braking point, a card that says who leads (`DUO`).
+- Colours on the locked view: lime `S.ACCENT` = the pass to copy, red `S.MISTAKE` = the mistake, white = neutral marks. Labels go to the inside of the corner,
+  cards stay above it, captions below it.
+- How to film it: [CAMERA_GUIDE.md](CAMERA_GUIDE.md).
+- Every video passes the [shot sense check](SHOT_REVIEW.md) by a fresh sub-agent before it is delivered.
 
 ## Rules for our AC Director videos
 

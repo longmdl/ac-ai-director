@@ -1,8 +1,7 @@
 # The whole pipeline, step by step
 
-The newest and cleanest template is `turn1_survival\` (SUM Academy "Turn 1 survival", 121 s, 21 Dec 2026).
-`hairpin_tap01\source\` is the previous one (same structure, older text style). Start every new video by
-**copying** the scripts you need from `turn1_survival` into a new folder; never edit an old project in place.
+This page explains the steps with the older example, `examples/turn1_survival` (several incidents, shots placed by hand). New videos start from
+`templates/corner_lesson`, where `.\acd run` does the same steps: see [QUICK_START.md](QUICK_START.md). Never edit an old project in place.
 
 ```
 <repo>\<new_project>\
@@ -13,7 +12,7 @@ The newest and cleanest template is `turn1_survival\` (SUM Academy "Turn 1 survi
   plan.py               the shot list (camera, car, replay window)
   gates.py scout.py record.py retake2.py fixhitch.py               QC, recording, retakes
   voice\fish_take.py voice\stt.py voice\tts_text.txt              voice-over
-  edit.py caps.py comp.py mix2.py deliver2.py th.py               timeline, captions, compositing, audio, delivery, thumbnail
+  edit.py caps.py comp.py mix3.py deliver2.py th.py               timeline, captions, compositing, audio, delivery, thumbnail
   obs\ raw\ seg\ stills\ qc\ previews\                            working folders
 ```
 
@@ -24,15 +23,13 @@ Run scripts from the project folder (`cd` into it first): they use relative path
 - The user gives the topic and, for Academy episodes, the **script text**. Read it verbatim, never rewrite it.
   Ask for it if you don't have it. Put it in `script.txt`, one spoken line per row.
 - Format: vertical 1080x1920, 60 fps, about 1–2 minutes, Vietnamese narration, plus a 15 s cut.
-- Pick the replay with the user (see SETUP_AND_LAUNCH.md for the ones on disk).
+- Pick the replay with the user (`Documents\Assetto Corsa\replay`).
 
 ## 2. Read the replay without the game (find the moments)
 
 AC doesn't need to run for this. `replay.py` reads the `.acreplay` (format v16) straight from disk:
 
-1. Set `P` (replay path) and `NF` (frame count) at the top of `replay.py`. `DT = 0.030` (33.33 Hz).
-   NF for the two replays on disk: Q replay 35922, race replay 57712. For a new replay, get it from
-   `replay_info` (`length_s / 0.03`) or the header, and sanity-check that `index()` finds every car.
+1. Path, frame count and frame time come from `project.ini` and the file's own header (template) or from the top of `replay.py` (older example).
 2. `python -c "import replay, json; json.dump(replay.index(), open('cars.json','w', encoding='utf8'), ensure_ascii=False)"`
    gives `cars.json` (model, driver, skin, stride, data offset per car). **Car order here = AC car index.**
 3. `tel.load(i)` returns per-frame position, speed, gas, brake, gear, steer, lap, lap times, wheel positions.
@@ -50,7 +47,9 @@ Write the shot table into `SCRIPT.md` as you go.
 Each entry is `(id, car, t0, duration, shot)`; `S[id]` ends up with `t0`, `t1` in replay seconds.
 Style (the user's words): **pseudo TV broadcast of the whole field, not one car; wide variety and artistic**
 (drone, orbit, low trackside, tripod, overhead, chase); cockpit only sparingly where it serves the story;
-average shot length 2.3–3.6 s like the SUM reels. See CAMERA_BRIDGE.md for the shot types.
+average shot length 2.3–3.6 s like the SUM reels. That is for race stories; **lesson videos use few, held shots from above** (CAMERA_GUIDE.md). See CAMERA_BRIDGE.md for the shot types.
+
+Before you film: shot sense check `plan`; after the stills of step 5: `stills`; before delivery: `final` ([SHOT_REVIEW.md](SHOT_REVIEW.md)).
 
 ## 4. Start the machinery
 
@@ -102,7 +101,7 @@ and `voice_spans.json` (start/end of each spoken line).
 ## 8. Edit, mix, deliver, QC
 
 See [EDIT_QC_DELIVER.md](EDIT_QC_DELIVER.md): `edit.py` (timeline), `caps.py` (captions), `comp.py`
-(1080x1920 + overlays + SUM text), `mix2.py` (AC sound + voice, −16 LUFS), `deliver2.py` (final, cut15, srt, previews),
+(1080x1920 + overlays + SUM text), `mix3.py` (AC sound + voice, −16 LUFS), `deliver2.py` (final, cut15, srt, previews),
 `th.py` (thumbnail), social captions, then the user reviews.
 
 ## 9. Hand back and clean up
@@ -110,5 +109,4 @@ See [EDIT_QC_DELIVER.md](EDIT_QC_DELIVER.md): `edit.py` (timeline), `caps.py` (c
 - Restore anything you changed (AC `video.ini`, OBS recording path if the user wants it back), release the camera
   (`python -m ai_director_bridge.cli release`), stop the bridge you started.
 - Send the user the 720p previews, the thumbnail and the social captions for review.
-- **After the user approves:** clean the project folder so only `final.mp4` remains (that's the user's rule;
-  `shanghai_highlight\` is what a finished folder looks like). Never clean before approval.
+- Keep the raw takes until the user approves the video.

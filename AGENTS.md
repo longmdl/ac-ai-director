@@ -3,12 +3,15 @@
 This repo turns Assetto Corsa (AC) replays into finished videos:
 - **Camera**: a CSP Lua app (`lua/ai_director`) flies the in-game camera; a local bridge (`python/`, 127.0.0.1:9787) lets any
   script or agent drive it. It only moves the camera: never drive, steer or control pedals.
-- **Video pipeline** (`pipeline/` + `examples/turn1_survival/_files/scripts`): parse the replay, plan shots, record them in
+- **Video pipeline** (`pipeline/` + `templates/corner_lesson/_files/scripts`): parse the replay, plan shots, record them in
   real time through OBS with AC's own sound, run QA gates, composite overlays and captions in the SUM house style, mix
   the audio, deliver 9:16 video + 15 s cut + SRT + previews, and build a native Premiere Pro project with live text.
 
 Read first:
-- `README.md` Quick start (requirements and setup).
+- `docs/QUICK_START.md`: every command from replay to finished video. `.\acd doctor` first; `.\acd setup` only after the user agreed (it installs things).
+- `docs/SHOT_REVIEW.md`: the shot sense check, mandatory before delivery.
+- `docs/SCRIPT_GUIDE.md` (narration), `docs/CAMERA_GUIDE.md` (shots and gates), `docs/MUSIC.md`.
+- `README.md`: requirements and setup in detail.
 - `docs/SETUP_AND_LAUNCH.md`: boot AC + bridge + OBS for recording (resolution, focus, GPU heat).
 - `docs/CAMERA_BRIDGE.md`, `docs/SHOTS.md`, `docs/PROTOCOL.md`, `docs/F1_STUDY.md`: camera API and shot library.
 - `docs/PIPELINE.md` and `docs/EDIT_QC_DELIVER.md`: the pipeline step by step, the QA gates, deliverables.
@@ -36,11 +39,28 @@ on `sys.path`. In docs, `<repo>` means your checkout and `%USERPROFILE%` your Wi
    clean app desktop; `plan.py` helpers `drone()`, `pod()`, `orbit()`, `world()`, `tp()`. Replay time is in seconds.
 5. Always `release` the camera when finished.
 
-## Making a video (summary; details in docs/EDIT_QC_DELIVER.md)
+## Making a video: the corner lesson template (default, the channel's current style)
 
-`python pipeline/tools/new_project.py <name> --replay <file.acreplay> --track <track>` copies the example scripts into
-`projects/<name>/_files`. Run everything from `_files`. `python pipeline/tools/run_pipeline.py projects/<name> [stage]`
-runs the stages below in order and stops at the first failure.
+`.\acd new <name> --replay <file.acreplay> --title "..."` creates `projects/<name>/_files`; `.\acd run projects\<name> <stage>` runs a stage. Work in this order:
+
+1. `analyse` lists the corners; `pick -- --corner N --name ... --track-name ...` compares all passes and writes `lesson.json`. Show the user the numbers. If `pick`
+   finds no clear lesson, say so and try another corner: **never bend the data to the story**.
+2. `script` drafts `docs/script.txt`. Rewrite it by `docs/SCRIPT_GUIDE.md`, then **wait for the user's OK**.
+3. `voice`: Fish sections or the user's `voice/user_raw/NN.wav`. Keys only in `.env`; never print them. Never clone or use a person's voice without their consent.
+4. Plan few, held shots. `draft` checks edit and captions. You edit only `scripts/plan.py` (shots), `scripts/timeline.py` (clips on words) and `scripts/overlays.py` (cards). The rest is engine.
+5. `.\acd session start projects\<name>`, `gates`, **look at every `qc/<shot>.jpg`**, fix cameras, **shot sense check `stills`**, `record`, look at `qc/take_*.jpg`, `.\acd session stop projects\<name>`.
+6. `edit comp mix`, then the **shot sense check `final`**, then `deliver premiere`. Deliver refuses a cut that has not passed. Look at stills (`python scripts/comp.py stills 3 12.5 ...` from `_files`) and the whole video before you hand it over.
+
+**Shot sense check (mandatory, docs/SHOT_REVIEW.md).** Creative freedom is yours; a fresh sub-agent guards clarity. `.\acd review projects\<name> pack plan|stills|final`, give the
+folder to a **new** sub-agent with only "Read pack.md in this folder and do what it says", then `check <stage>`. What fails you redo yourself, **without asking the user**, and a
+new reviewer looks at those sections again, at most 3 rounds. Never explain your shots to the reviewer. Do `plan` before step 5. Tell the user in one line what the check changed.
+
+To change one card, shot or line: edit it, then `comp -- <clip>`, `mix`, `deliver`, `premiere`. Unchanged clips are skipped.
+
+## Making a video: several incidents (older worked example)
+
+`.\acd new <name> --template turn1_survival --replay <file.acreplay>` copies the example scripts into `projects/<name>/_files`. Run everything from `_files`.
+`.\acd run projects\<name> [stage]` runs the stages below in order and stops at the first failure (details in docs/EDIT_QC_DELIVER.md).
 
 1. **Analyse** (no game): `replay.py`, `race.py`, `lap1.py`, `events.py`, `passes_all.py` find contacts, spins, passes.
    Pick real moments; **never invent events**.
@@ -57,6 +77,7 @@ runs the stages below in order and stops at the first failure.
 7. **Mix** `sfx.py` (editing SFX, synthesised whooshes only, no car sounds), `mix3.py` (AC per shot, optional music bed,
    VO ducking, loudnorm -16 LUFS / -1.5 dBTP).
 8. **Deliver** `deliver2.py`: `final.mp4`, `cut15.mp4`, `captions.srt`, `previews/*_720p.mp4`, `premiere_media/`.
+   Before it: the shot sense check `final` (docs/SHOT_REVIEW.md); without a pass for this exact cut nothing is delivered.
 9. **Premiere** `premiere_live.py` (live Essential Graphics text), `premiere_xml.py` (FCP7 XML), `premiere_build.py` + the
    SUM Bridge job -> native `<project>.prproj` at the project root. Open and drive Premiere yourself, no clicks:
    `python pipeline/premiere_panel/premiere_ctl.py status | open [x.prproj] | run job.jsx | close`
@@ -68,6 +89,7 @@ runs the stages below in order and stops at the first failure.
 |---|---|---|
 | Camera | `gates.py` | camera inside geometry, below ground, flying through cars |
 | Overlay QA | `comp.py qa` (`sum_style.qa_check`) | text over bars, uneven gaps, text off-safe-area, overlapping cards |
+| Shot sense check | `acd review <project> pack / check final` | too many cuts, viewer loses the car or the place, picture and words differ, cuts inside an explained action |
 | Voice QA + timeline lint | `voice_qa.py` (`clips`, `deliver`, `prebuild`, `all`) | clipped last words, loud tails, missing fades, last word not heard, VO overlaps, masking, cut15 mute inside a word, Premiere XML/media mismatch, stale .prproj |
 | Motion lint | `motion_lint.py` (run by `deliver2.py`) | held/cloned/retimed frames, frame-count mismatch, any `setpts`/`minterpolate`/`fps=` retiming, fails; AC lag in the raw takes (runs of 3+ identical frames) is printed as a one-line stutter report, failing only with MOTION_STRICT=1 |
 
@@ -75,7 +97,9 @@ runs the stages below in order and stops at the first failure.
 
 - Real-time recording with AC's original sound. **No synthesised car sounds, no slow motion, never retime footage** (no
   interpolation, speed change or fps conversion). Cut around AC hitches, or re-record.
-- Varied, artistic cameras covering the whole field, racing line off; cockpit shots only where they fit.
+- **Lesson videos: few, held shots, mainly from above.** One idea per shot, about 6 s on average, no cut between braking and the exit, the same locked
+  `map_cam` for every pass, the two cars compared in one picture (`DUO`). `docs/CAMERA_GUIDE.md`, "Teaching shots".
+- Race stories: varied, artistic cameras covering the whole field. Racing line off; cockpit shots only where they fit.
 - **Never name a driver who makes a mistake.** Write track names in English ("Shanghai", "Turn 14").
 - Captions: Alexandria Bold, yellow #D1DD29, black outline + shadow, lower third (block centred at y = 1260). Panels,
   telemetry, arrows and end card per `docs/SUM_STYLE_GUIDE.md`. Encode with `sum_style.FFMPEG_TAGS` (BT.709). -16 LUFS.
@@ -91,5 +115,4 @@ runs the stages below in order and stops at the first failure.
   `pip install pytest numpy pillow && pytest tests/python` (needs ffmpeg on PATH).
 - Live editing the app: `scripts/install_lua_app.ps1` junctions `lua/ai_director` into AC. CSP hot-reloads it: don't
   replace it while a shot is running.
-- Open item: the bridge's dev commands `eval` / `eval_frames` run arbitrary Lua in the game (localhost only). Remove or
-  gate them before treating this as hardened software.
+- The bridge's dev commands `eval` / `eval_frames` are off (`config.DEV_EVAL = false`). Turn them on only in a local copy.

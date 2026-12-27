@@ -1,6 +1,8 @@
 __pycache__/
 *.egg-info/
 .venv/
+.venv-voice/
+setup_backup/
 # per-PC config and keys
 .env
 .env.*

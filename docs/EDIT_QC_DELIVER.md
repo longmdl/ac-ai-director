@@ -1,6 +1,6 @@
 # Edit, QC, deliver, clean up
 
-All text styling comes from `sum_style` and [../SUM_STYLE_GUIDE.md](../SUM_STYLE_GUIDE.md). Read the guide fully before
+All text styling comes from `sum_style` and [SUM_STYLE_GUIDE.md](SUM_STYLE_GUIDE.md). Read the guide fully before
 editing. The scripts named here are in `turn1_survival\`; copy and adapt them.
 
 ## The house style in one screen
@@ -15,7 +15,7 @@ editing. The scripts named here are in `turn1_survival\`; copy and adapt them.
 | Keep (user likes them) | car-tracking pointer lines/dots, telemetry cards (speed/brake/throttle, the 36/44 counter, braking-speed card, P-start → P-now). Their text uses the SUM fonts/yellow; the dark panels stay |
 | End card | last 5–7 s: blurred last shot at 45 % brightness, logo, credits (Roboto Light Italic), social icons. `S.endcard_bg(frame)` + `S.endcard(img, logo, credits=[...])`. Credits only what's true: "Footage: Assetto Corsa replay", "Track: ...", names only if the user gives them |
 | Safe area | all text between y = 160 and y = 1600 |
-| Pacing | hard cuts, average shot 2.3–3.6 s, hook = narration over chaotic racing from frame 1, no title card at the start |
+| Pacing | hard cuts, average shot 2.3–3.6 s (lesson videos: about 6 s, held, mainly from above, see CAMERA_GUIDE.md), hook = narration over chaotic racing from frame 1, no title card at the start |
 | Sound | voice leads, AC's own sound under it, no SFX, no slow-mo |
 | Words | "Shanghai" not "Thượng Hải" in graphics; never name a driver who makes a mistake |
 
@@ -67,6 +67,10 @@ Keep QC artefacts in `qc\` while the video is in review.
 - Iterate on their notes (re-run only the affected `comp.py` shots, then `mix2.py` / `deliver2.py`).
 - **Only after the user says it's final:** delete everything in the project folder except `final.mp4`
   (the user's rule). Ask before deleting if there is any doubt about approval.
+
+## Shot sense check (mandatory, from 27 Dec 2026)
+A fresh sub-agent that made nothing of the video looks at it as a first-time viewer: before filming (`plan`), at the stills (`stills`) and at the finished cut (`final`). It judges
+clarity, never taste. What fails is redone without asking the owner, at most 3 rounds, a new reviewer each time. `deliver` refuses a cut without a passing `final`. How: [SHOT_REVIEW.md](SHOT_REVIEW.md).
 
 ## Overlay QA gate (mandatory, from turn1_survival v4)
 - Build every card with `sum_style.Card` / `Stack` (one 16 px gap, 24 px padding, bars on their own row; brake red `S.BRAKE`, throttle green `S.THROTTLE`).

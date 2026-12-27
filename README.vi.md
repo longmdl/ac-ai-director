@@ -41,47 +41,43 @@ the required nvenc API version"*, hãy cập nhật driver NVIDIA hoặc trỏ `
 | **Custom Shaders Patch (CSP)** | 0.3.2-preview76 | app camera (Lua) |
 | **OBS Studio** | 32.1.1 | quay theo thời gian thực |
 | **Adobe Premiere Pro** | 2024 (24.x) | project chỉnh sửa được (không bắt buộc: các file MP4 không cần nó) |
-| **Python** | 3.10 trở lên (đã test 3.13.1) với `numpy pillow scipy aiohttp` | bridge + pipeline |
+| **Python** | 3.10 trở lên (đã test 3.13.1) | bridge + pipeline |
 | **ffmpeg** trong PATH | 7.x trở lên | mọi bước xử lý media |
 | **faster-whisper** trong một môi trường Python riêng | 1.2.1 | canh thời gian giọng đọc + voice QA |
 | **Claude Code** hoặc **Codex** | bản hiện tại | agent điều khiển toàn bộ |
 | Git | bản nào cũng được | clone repo |
-| API key Fish Audio (không bắt buộc) | | chỉ để tạo giọng đọc mẫu/dự phòng; bình thường bạn tự thu giọng |
+| API key Fish Audio (không bắt buộc) | | giọng AI đọc kịch bản; hoặc bạn tự thu giọng |
 
 ---
 
 ## 2. Cài đặt một lần
 
-Làm hết danh sách này một lần cho mỗi máy. Bước nào cũng ghi cách hoàn tác.
+**Cách nhanh nhất nằm ở [docs/QUICK_START.vi.md](docs/QUICK_START.vi.md)**: cài các phần mềm, rồi chạy
 
-- [ ] **Clone repo và cài package Python**
-  ```powershell
-  git clone https://github.com/longmdl/ac-ai-director
-  cd ac-ai-director
-  pip install numpy pillow scipy aiohttp
-  pip install -e python
-  ```
-- [ ] **Công cụ giọng đọc** (môi trường riêng để package không đụng nhau):
-  ```powershell
-  python -m venv %USERPROFILE%\voice-env
-  %USERPROFILE%\voice-env\Scripts\pip install faster-whisper
-  ```
-- [ ] **File cấu hình.** `copy pipeline\acd_config.example.ini acd_config.ini` rồi điền đường dẫn của bạn: thư mục gốc AC,
-  thư mục Documents của AC, file exe của Content Manager, thư mục bin của OBS, python trong voice-env, thư mục Premiere.
-  Giá trị nào cũng có thể lấy từ biến môi trường `ACD_<KEY>`.
-- [ ] **App camera.** Kéo `dist/ai_director_v0.3.0.zip` (cũng có ở trang [Releases](https://github.com/longmdl/ac-ai-director/releases))
-  thả vào cửa sổ Content Manager rồi bấm **Install**. Gỡ: xoá thư mục `<AC root>\apps\lua\ai_director`.
-  Chi tiết: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
+```powershell
+git clone https://github.com/longmdl/ac-ai-director
+cd ac-ai-director
+.\acd setup       # gói Python, app camera, profile OBS, font, cầu nối Premiere; có giữ lại những gì bị thay
+.\acd doctor      # cho biết còn thiếu gì
+```
+
+`.\acd setup --dry-run` cho xem trước, `.\acd setup --undo` trả lại như cũ. Đường dẫn được tự tìm và ghi vào `acd_config.ini`, sai chỗ nào thì sửa ở đó. Những
+việc setup không làm thay bạn, và cách làm tay từng bước:
+
+- [ ] **App camera (làm tay).** Kéo `dist/ai_director_v0.3.0.zip` thả vào cửa sổ Content Manager rồi bấm **Install**. Gỡ: xoá thư mục
+  `<AC root>\apps\lua\ai_director`. Chi tiết: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
+- [ ] **Key giọng đọc.** `FISH_KEY` và `FISH_VOICE` nằm trong file `.env` (git bỏ qua file này). Giọng riêng chỉ chạy với key của tài khoản sở hữu giọng đó,
+  và không clone giọng của ai khi họ chưa đồng ý. Bạn cũng có thể tự thu giọng.
 - [ ] **Graphics của AC để replay mượt.** Làm theo [docs/GRAPHICS_SETTINGS.md](docs/GRAPHICS_SETTINGS.md): khoá 60 fps,
   reflection cập nhật 1 mặt mỗi frame, gương vẽ cách 1 frame. Nhớ backup thư mục `Documents\Assetto Corsa\cfg` trước.
 - [ ] **Tắt app HUD khi quay.** Đóng các app HUD kiểu broadcast (ví dụ CMRT Broadcast HUD) trên desktop của replay: chúng có
   thể làm game đứng vài giây và khiến take bị giật.
-- [ ] **Profile OBS.** `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` thêm profile và scene
+- [ ] **Profile OBS (làm tay).** `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` thêm profile và scene
   collection `AI_Director` (game capture `acs.exe`, chỉ thu tiếng game, encode NVENC). Profile của bạn không bị đụng tới;
   muốn gỡ thì xoá profile đó trong OBS. [docs/OBS_SETUP.md](docs/OBS_SETUP.md).
-- [ ] **Font** (Alexandria, Inter, Roboto; font miễn phí OFL):
+- [ ] **Font (làm tay)** (Alexandria, Inter, Roboto; font miễn phí OFL):
   `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install_fonts.ps1`.
-- [ ] **Cầu nối Premiere (SUM Bridge)**, để agent tự mở Premiere và dựng project, không cần bấm gì:
+- [ ] **Cầu nối Premiere (SUM Bridge), làm tay**, để agent tự mở Premiere và dựng project, không cần bấm gì:
   chạy `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install.ps1` trong terminal của bạn, rồi mở lại
   Premiere. Từ đó nó tự chạy. Gỡ: `pipeline\premiere_panel\uninstall.ps1`.
   [pipeline/premiere_panel/README.md](pipeline/premiere_panel/README.md).
@@ -89,6 +85,12 @@ Làm hết danh sách này một lần cho mỗi máy. Bước nào cũng ghi c�
 ---
 
 ## 3. Làm video đầu tiên
+
+Video mới bắt đầu từ **template phân tích khúc cua** ([templates/corner_lesson](templates/corner_lesson)), đúng phong cách hiện tại của kênh: nó tìm bài học trong
+replay của bạn, viết kịch bản nháp với số liệu thật, lên góc máy, dựng bảng số liệu, biểu đồ và phụ đề. Các bước, cho cả agent lẫn tự chạy lệnh:
+[docs/QUICK_START.vi.md](docs/QUICK_START.vi.md). Tài liệu (tiếng Anh): [kịch bản](docs/SCRIPT_GUIDE.md), [góc máy](docs/CAMERA_GUIDE.md),
+[phong cách](docs/SUM_STYLE_GUIDE.md), [nhạc](docs/MUSIC.md). Muốn làm video về nhiều tình huống trong cuộc đua thì bắt đầu từ ví dụ cũ bằng
+`--template turn1_survival`; phần dưới đây mô tả cách làm đó.
 
 Mở Claude Code hoặc Codex trong thư mục repo rồi nói bạn muốn gì, ví dụ:
 
@@ -109,20 +111,14 @@ Agent làm theo [AGENTS.md](AGENTS.md) và cùng bạn đi qua các bước sau:
    lúc đó đừng đụng vào máy: AC phải luôn là cửa sổ trên cùng.
 6. **Dựng.** Overlay và caption, hiệu ứng âm thanh, mix âm thanh (−16 LUFS), `final.mp4`, bản cắt 15 giây, phụ đề SRT và
    preview 720p. Khoảng 15 phút cho video dài 2–3 phút.
-7. **QA.** Các gate bên dưới chạy tự động; còn gate nào fail thì chưa giao file.
+7. **QA.** Các gate bên dưới chạy tự động; còn gate nào fail thì chưa giao file. Một sub-agent mới cũng xem thử như người xem
+   lần đầu để chắc là các cảnh dễ hiểu ([docs/SHOT_REVIEW.md](docs/SHOT_REVIEW.md)); cảnh nào chưa ổn thì agent tự làm lại.
 8. **Premiere.** Agent dựng `<video>.prproj` với đủ các shot trên timeline, chữ là layer live chỉnh sửa được.
 9. **Chia sẻ.** Upload `final.mp4`, file `.prproj` và thư mục `premiere_media` cùng nhau (ví dụ lên Google Drive). Người
    mở project chỉ cần bấm **Locate** một lần khi Premiere báo "media offline" và chọn tới bản `premiere_media` của họ;
    Premiere tự tìm phần còn lại.
 
-Làm tay thì các bước tương ứng là:
-
-```powershell
-python pipeline\tools\new_project.py my_video --title "My video" --replay my_race.acreplay --track shanghai
-python pipeline\tools\run_pipeline.py projects\my_video analyse
-python pipeline\tools\run_pipeline.py projects\my_video record      # đang mở AC + bridge + OBS (docs/SETUP_AND_LAUNCH.md)
-python pipeline\tools\run_pipeline.py projects\my_video voice edit comp mix deliver premiere
-```
+Làm tay: xem các bước trong [docs/QUICK_START.vi.md](docs/QUICK_START.vi.md#3b-tự-chạy-lệnh).
 
 ---
 

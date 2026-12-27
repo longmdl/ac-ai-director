@@ -99,7 +99,7 @@ Physics raycasts only see the track's physics mesh: trees, banners and crowd are
 
 Local coordinates are `[right, up, forward]` metres from the tracked point. `heading`: `world` (frame frozen at start,
 helicopter), `yaw` (car heading, level horizon), `travel` (direction of travel), `rigid` (full car orientation).
-Full reference: [../ac_app/SHOTS.md](../ac_app/SHOTS.md).
+Full reference: [SHOTS.md](SHOTS.md).
 
 | shot | use it for | params used in our videos |
 |---|---|---|
@@ -108,7 +108,7 @@ Full reference: [../ac_app/SHOTS.md](../ac_app/SHOTS.md).
 | `orbit` | hero / end shots | `radius=8 height=1.6 angle=160 rate=-10 fov=55` |
 | `keyframe_path` | fixed overhead / crane / any authored move | `space=world`, two identical keys = a static world camera (`lib.world()`) |
 | `take_playback` | replay a recorded or Drone Camera Pro move | `take=dcp_3 attach=rigid mirror=true` |
-| `f1_study` (v0.3) | 19 presets from studying F1 (2025): on-car whip, low banking lead, pass-by whip, kerb cam, helicopter. Read [../ac_app/F1_STUDY.md](../ac_app/F1_STUDY.md) | `preset="test_wheel_to_driver" format="vertical"` for 9:16; `mirror=true` for the other side |
+| `f1_study` (v0.3) | 19 presets from studying F1 (2025): on-car whip, low banking lead, pass-by whip, kerb cam, helicopter. Read [F1_STUDY.md](F1_STUDY.md) | `preset="test_wheel_to_driver" format="vertical"` for 9:16; `mirror=true` for the other side |
 | `trackside`, `mount`, `fpv_chase` | older shots | `mount` = cockpit/on-car: use sparingly |
 
 `plan.py` in `turn1_survival` has helpers: `tp(s, side, extra, h)` gives a world point at lap distance `s` on the

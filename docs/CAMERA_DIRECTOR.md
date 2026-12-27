@@ -2,7 +2,7 @@
 
 ## 1. Install the camera app with Content Manager
 
-1. Download **`ai_director_v0.3.0.zip`** from [`dist/`](dist/ai_director_v0.3.0.zip) (open it on GitHub and click the download button).
+1. Download **`ai_director_v0.3.0.zip`** from [`dist/`](../dist/ai_director_v0.3.0.zip) (open it on GitHub and click the download button).
 2. Open Content Manager and **drag the zip onto its window**. An install banner appears at the top; click **Install**. CM copies it to `<AC root>\apps\lua\ai_director\`.
    - No drag and drop? Unzip it and copy the `apps` folder into your AC root (`C:\Program Files (x86)\Steam\steamapps\common\assettocorsa`), merging folders.
 3. Start any session in AC, or open a replay (replays are where this shines).
@@ -35,7 +35,7 @@ ai-director release
 There is no agent-specific plugin: any agent that can run terminal commands can direct the camera through the `ai-director` CLI, or with plain HTTP. Setup is the same for all of them:
 
 1. Keep `ai-director-bridge` running and AC open with the app loaded.
-2. Open your agent in this repo folder. It picks up [`AGENTS.md`](AGENTS.md) (Codex, Antigravity, Cursor and most others read it; Claude Code reads it through [`CLAUDE.md`](CLAUDE.md)), which tells it what commands exist and the rules to follow.
+2. Open your agent in this repo folder. It picks up [`AGENTS.md`](../AGENTS.md) (Codex, Antigravity, Cursor and most others read it; Claude Code reads it through [`CLAUDE.md`](../CLAUDE.md)), which tells it what commands exist and the rules to follow.
 3. Ask in plain words, for example:
    > A replay is loaded in AC. Check the bridge, list the cars, then give me a slow 180° orbit on the leader, cut to a low tripod at the apex for the car behind, and finish with a drone chase. Tweak the framing until it looks good, then release the camera.
 
