@@ -74,6 +74,9 @@ AC_DOCS = get("ac_docs") or os.path.join(find_documents(), "Assetto Corsa")     
 OBS_BIN = get("obs_bin") or find_obs()
 OBS_PROFILE = get("obs_profile", "AI_Director")
 VOICE_PY = get("voice_py") or find_voice_py()        # a Python with faster-whisper (speech timing / voice QA)
+VOICE_PACKAGES = ("faster-whisper==1.2.1", "av>=11,<19")     # av 19 dropped an option that faster-whisper 1.2.1 uses, so it could no longer open a sound file
+VOICE_TEST = ("import io, wave; from faster_whisper.audio import decode_audio; b = io.BytesIO(); w = wave.open(b, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); "
+              "w.writeframes(bytes(16000)); w.close(); b.seek(0); assert len(decode_audio(b)) > 7000")     # opens a real sound file: importing alone does not show a broken install
 PREMIERE_DIR = get("premiere_dir") or find_premiere()   # e.g. C:\Program Files\Adobe\Adobe Premiere Pro 2024
 PREMIERE_JOBS = get("premiere_jobs", os.path.join(PIPELINE, "premiere_panel", "jobs"))
 CHANNEL = get("channel", "Saigon United Motorsport")   # said and shown at the end of a video

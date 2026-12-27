@@ -55,7 +55,7 @@ r, t = out("ffmpeg", "-version"); v = re.search(r"ffmpeg version \D*([\d.]+)?", 
 if r or r2: miss("ffmpeg", "not found. Run  winget install Gyan.FFmpeg  and open a new terminal")
 elif v and v[1] and "." in v[1] and tup(v[1]) < (6,): warn("ffmpeg", f"{v[1]} is old, 7 or newer is tested")
 else: ok("ffmpeg", v[1] if v and v[1] and "." in v[1] else "recent build")
-r, _ = out(C.VOICE_PY, "-c", "import faster_whisper"); miss("voice tools (faster-whisper)", "run  acd setup voice") if r else ok("voice tools (faster-whisper)", C.VOICE_PY)
+r, _ = out(C.VOICE_PY, "-c", C.VOICE_TEST); miss("voice tools (faster-whisper)", "run  acd setup voice") if r else ok("voice tools (faster-whisper)", C.VOICE_PY)
 F = os.path.join(C.SUM_STYLE, "fonts"); D = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts"), os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")]
 ok("fonts for Premiere") if all(any(os.path.isfile(os.path.join(d, f)) for d in D) for f in os.listdir(F) if f.endswith(".ttf")) else warn("fonts for Premiere", "run  acd setup fonts  (the MP4 does not need it, the Premiere project does)")
 print("Premiere")

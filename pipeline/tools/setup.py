@@ -54,11 +54,12 @@ class Setup:
         if sys.prefix == sys.base_prefix: print("  note: this is the system Python, not the checkout's .venv (use  acd setup)")
         if s.do("install the packages of pipeline/requirements.txt and the camera bridge"): s.pip(sys.executable, "-r", os.path.join(HOME, "pipeline", "requirements.txt")); s.pip(sys.executable, "-e", os.path.join(HOME, "python"))
     def voice(s):
-        if subprocess.run([C.VOICE_PY, "-c", "import faster_whisper"], capture_output=True).returncode == 0: print(f"  already there: {C.VOICE_PY}"); return
+        if subprocess.run([C.VOICE_PY, "-c", C.VOICE_TEST], capture_output=True).returncode == 0: print(f"  already there: {C.VOICE_PY}"); return
         d = os.path.join(HOME, ".venv-voice"); py = os.path.join(d, "Scripts", "python.exe")
         if s.do("create .venv-voice and install faster-whisper"):
             if not os.path.exists(py) and subprocess.run([sys.executable, "-m", "venv", d]).returncode: raise Stop("could not create .venv-voice")
-            s.pip(py, "faster-whisper")
+            s.pip(py, *C.VOICE_PACKAGES)
+            if subprocess.run([py, "-c", C.VOICE_TEST]).returncode: raise Stop("faster-whisper is installed but cannot open a sound file")
     def config(s):
         p = os.path.join(HOME, "acd_config.ini")
         if os.path.exists(p): print("  acd_config.ini is there already")
