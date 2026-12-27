@@ -13,9 +13,10 @@ stages (corner_lesson template):
   edit      timeline, voice track, captions
   comp      render every clip + overlay QA
   mix       editing sounds, game sound, music, voice at -16 LUFS
-  deliver   motion lint + voice QA, final.mp4, 15 s cut, SRT, previews, thumbnail
+  (now the shot sense check: acd review <project> pack final, a new sub-agent, check final. docs/SHOT_REVIEW.md)
+  deliver   needs that check; motion lint + voice QA, final.mp4, 15 s cut, SRT, previews, thumbnail
   premiere  live text, timeline XML, native .prproj (starts Premiere; stops if a project is open)
-  build     = edit comp mix deliver premiere
+  build     = edit comp mix deliver premiere (stops before deliver until the shot sense check has passed)
 No stage = voice + build (use it when the takes are recorded). turn1_survival projects: analyse record voice edit comp mix deliver premiere."""
 import os, sys, subprocess, configparser, glob
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -26,7 +27,7 @@ A = sys.argv[2:]; X = A[A.index("--") + 1:] if "--" in A else []; A = A[:A.index
 proj = os.path.abspath(sys.argv[1]); F = os.path.join(proj, "_files") if os.path.isdir(os.path.join(proj, "_files")) else proj
 if not os.path.isfile(os.path.join(F, "project.ini")): raise SystemExit(f"no project.ini in {F}: is this a project made by new_project.py?")
 P = configparser.ConfigParser(interpolation=None); P.read(os.path.join(F, "project.ini"), encoding="utf8"); pr = P["project"]
-VD = pr.get("voice_dir", "voice/takes"); name = pr.get("name", os.path.basename(proj))
+VD = pr.get("voice_dir") or ("voice/clips" if os.path.exists(os.path.join(F, "scripts", "timeline.py")) else "voice/takes"); name = pr.get("name", os.path.basename(proj))
 env = dict(os.environ, PYTHONIOENCODING="utf8", PYTHONUNBUFFERED="1", VOICE_DIR=VD, VERSION=pr.get("version", "v1"), ACD_HOME=HOME); py, vpy = sys.executable, C.VOICE_PY
 def run(*cmd, **e):
     print(">>", " ".join(cmd), flush=True)
@@ -48,7 +49,7 @@ else:
     STAGES = {
      "analyse": lambda: [s("replay.py"), s("race.py"), s("events.py"), s("passes_all.py")], "record": lambda: [s("gates.py"), s("record.py")],
      "voice": lambda: [s("voice/cut_source.py", "voice/user_raw", VD, exe=vpy), s("voice/qa_stt.py", VD, exe=vpy), s("voice_qa.py", "clips", VD)],
-     "edit": lambda: [s("edit.py"), s("vo3.py"), s("caps.py")], "comp": lambda: [s("comp.py", LIVE_TEXT="1"), s("comp.py", "qa")], "mix": lambda: [s("sfx.py"), s("mix3.py")], "deliver": lambda: s("deliver2.py"),
+     "edit": lambda: [s("edit.py"), s("vo3.py"), s("caps.py")], "comp": lambda: [s("comp.py", LIVE_TEXT="1"), s("comp.py", "qa")], "mix": lambda: [s("sfx.py"), s("mix3.py")], "deliver": lambda: [run(py, os.path.join(HOME, "pipeline", "tools", "shot_review.py"), ".", "status", "final"), s("deliver2.py")],
      "premiere": lambda: [s("premiere_live.py"), s("premiere_xml.py"), s("premiere_build.py"), run(py, os.path.join(C.PREMIERE_PANEL, "premiere_ctl.py"), "run", os.path.join(F, "premiere_xml", "premiere_build.jsx"), "--name", f"build_{name}", "--timeout", "900")]}; ALL = list(STAGES)
 bad = [k for k in A if k not in STAGES]
 if bad: sys.exit(f"unknown stage {bad[0]}: {', '.join(STAGES)}")

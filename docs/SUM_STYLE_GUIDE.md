@@ -105,6 +105,7 @@ The first Okayama lesson had 43 shots of 3.2 s and the corner was hard to follow
 - Colours on the locked view: lime `S.ACCENT` = the pass to copy, red `S.MISTAKE` = the mistake, white = neutral marks. Labels go to the inside of the corner,
   cards stay above it, captions below it.
 - How to film it: [CAMERA_GUIDE.md](CAMERA_GUIDE.md).
+- Every video passes the [shot sense check](SHOT_REVIEW.md) by a fresh sub-agent before it is delivered.
 
 ## Rules for our AC Director videos
 

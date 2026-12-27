@@ -99,9 +99,21 @@ liệu ở `scripts\overlays.py`:
 ```powershell
 .\acd session stop projects\my_video
 ```
-**Dựng tất cả**: phụ đề, đồ họa, âm thanh, video cuối, thumbnail, project Premiere. Nhớ đóng project Premiere đang mở của bạn trước.
+**Dựng hình và âm thanh:**
 ```powershell
-.\acd run projects\my_video build
+.\acd run projects\my_video edit comp mix
+```
+**Kiểm tra các cảnh có dễ hiểu không.** Video nào cũng phải qua bước này trước khi xuất. Lệnh đầu tạo các tấm hình tổng hợp trong `_files\qc\review\final`. Nếu dùng agent
+thì một sub-agent mới sẽ xem và chấm ([SHOT_REVIEW.md](SHOT_REVIEW.md)). Nếu làm tay, bạn xem các tấm hình như người chưa biết gì về video, thấy ổn thì xác nhận bằng tên mình:
+```powershell
+.\acd review projects\my_video pack final
+```
+```powershell
+.\acd review projects\my_video accept final --person "tên của bạn"
+```
+**Hoàn tất**: video chính, bản 15 giây, thumbnail, project Premiere. Nhớ đóng project Premiere của bạn trước.
+```powershell
+.\acd run projects\my_video deliver premiere
 ```
 
 Kết quả nằm trong `projects\my_video`: `final.mp4`, `my_video.prproj`, còn bản 15 giây, phụ đề, thumbnail và bản xem nhanh nằm trong `_files\deliverables`.

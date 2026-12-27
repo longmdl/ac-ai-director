@@ -7,7 +7,7 @@ FPS = 60; LEAD = .25; TAIL = .35; ENDTAIL = .85
 def q(t): return round(round(t * FPS) / FPS, 4)
 LAST = SEC[-1][0]; SHOTS = []; PIECES = {}; RAW = {}; VO = {}; SECT = {}; T0 = {}; cut = 0.0
 if [n for n, _ in SEC] != list(words.SC): raise SystemExit("timeline.py SEC and docs/script.txt have different sections")
-for t in {c[1] for _, cl in SEC for c in cl}:
+for t in sorted({c[1] for _, cl in SEC for c in cl}):      # sorted: comp.py's cache key must not depend on set order
     if t not in plan.S: raise SystemExit(f"timeline.py uses the take \"{t}\", which is not in plan.py")
     T0[t] = json.load(open(f"raw/{t}.json"))["t0"] if os.path.exists(f"raw/{t}.json") else plan.S[t]["t0"]
 def _cut(n, c):

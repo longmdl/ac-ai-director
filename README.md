@@ -111,7 +111,8 @@ The agent follows [AGENTS.md](AGENTS.md) and walks through these steps with you:
    Leave the PC alone meanwhile: AC has to stay the front window.
 6. **Build.** Overlays and captions, sound effects, audio mix (−16 LUFS), `final.mp4`, the 15 s cut, SRT subtitles and
    720p previews. About 15 minutes for a 2–3 minute video.
-7. **QA.** The gates below run automatically; nothing is delivered while one fails.
+7. **QA.** The gates below run automatically; nothing is delivered while one fails. A fresh sub-agent also checks that a first-time viewer can follow the shots
+   ([docs/SHOT_REVIEW.md](docs/SHOT_REVIEW.md)); what fails is redone.
 8. **Premiere.** The agent builds `<video>.prproj` with every shot on the timeline and the text as live, editable layers.
 9. **Share.** Upload `final.mp4`, the `.prproj` and the `premiere_media` folder together (for example to Google Drive).
    Whoever opens the project clicks **Locate** once on the "media offline" prompt and points it at their copy of

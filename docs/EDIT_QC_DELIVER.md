@@ -68,6 +68,10 @@ Keep QC artefacts in `qc\` while the video is in review.
 - **Only after the user says it's final:** delete everything in the project folder except `final.mp4`
   (the user's rule). Ask before deleting if there is any doubt about approval.
 
+## Shot sense check (mandatory, from 27 Dec 2026)
+A fresh sub-agent that made nothing of the video looks at it as a first-time viewer: before filming (`plan`), at the stills (`stills`) and at the finished cut (`final`). It judges
+clarity, never taste. What fails is redone without asking the owner, at most 3 rounds, a new reviewer each time. `deliver` refuses a cut without a passing `final`. How: [SHOT_REVIEW.md](SHOT_REVIEW.md).
+
 ## Overlay QA gate (mandatory, from turn1_survival v4)
 - Build every card with `sum_style.Card` / `Stack` (one 16 px gap, 24 px padding, bars on their own row; brake red `S.BRAKE`, throttle green `S.THROTTLE`).
 - `comp.py` calls `S.qa_reset()` / `S.qa_check()` on every frame and logs failures to `qc/qa_<shot>.json`; `python comp.py qa` sweeps all frames' overlays and exits 1 on any failure.

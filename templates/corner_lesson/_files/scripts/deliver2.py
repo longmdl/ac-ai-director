@@ -1,5 +1,5 @@
 """Finished files: ../final.mp4, deliverables/cut15.mp4 (15 s cut), deliverables/captions.srt, 720p previews.
-The motion lint and the voice QA run first and nothing is delivered while one fails."""
+The shot sense check, the motion lint and the voice QA run first and nothing is delivered while one fails."""
 import acd, subprocess, sys, os, edit, numpy as np, wave, enc
 from caps import CAPS
 FF=enc.ffmpeg(); run=lambda *a:subprocess.run([FF,"-v","error","-y",*a],check=True)
@@ -7,6 +7,8 @@ AUD=["-movflags","+faststart","-c:a","aac","-b:a","256k"]; os.makedirs("delivera
 def main():
     miss=[i for i,a,b in edit.SHOTS if not os.path.exists(f"seg/{i}.mkv")]
     if miss: sys.exit(f"deliver: not rendered yet: {miss} (python scripts/comp.py)")
+    if subprocess.run([sys.executable,os.path.join(acd.HOME,"pipeline","tools","shot_review.py"),".","status","final"]).returncode:
+        sys.exit("deliver: this cut has no passing shot sense check. acd review <project> pack final, new sub-agent, check final (docs/SHOT_REVIEW.md)")
     open("seg/list.txt","w").write("".join(f"file '{i}.mkv'\n" for i,a,b in edit.SHOTS)); TMP="seg/final_tmp.mp4"
     G=[subprocess.Popen([sys.executable,"scripts/motion_lint.py"]),subprocess.Popen([sys.executable,"scripts/voice_qa.py","deliver"])]
     try: run("-f","concat","-safe","0","-i","seg/list.txt","-i","audio/mix.wav","-map","0:v","-map","1:a",*enc.video_args("final"),*AUD,TMP)

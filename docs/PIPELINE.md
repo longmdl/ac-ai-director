@@ -49,6 +49,8 @@ Style (the user's words): **pseudo TV broadcast of the whole field, not one car;
 (drone, orbit, low trackside, tripod, overhead, chase); cockpit only sparingly where it serves the story;
 average shot length 2.3–3.6 s like the SUM reels. That is for race stories; **lesson videos use few, held shots from above** (CAMERA_GUIDE.md). See CAMERA_BRIDGE.md for the shot types.
 
+Before you film: shot sense check `plan`; after the stills of step 5: `stills`; before delivery: `final` ([SHOT_REVIEW.md](SHOT_REVIEW.md)).
+
 ## 4. Start the machinery
 
 AC with the replay loaded, the bridge running with its log in the project folder, OBS running with the recording

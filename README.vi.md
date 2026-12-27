@@ -111,7 +111,8 @@ Agent làm theo [AGENTS.md](AGENTS.md) và cùng bạn đi qua các bước sau:
    lúc đó đừng đụng vào máy: AC phải luôn là cửa sổ trên cùng.
 6. **Dựng.** Overlay và caption, hiệu ứng âm thanh, mix âm thanh (−16 LUFS), `final.mp4`, bản cắt 15 giây, phụ đề SRT và
    preview 720p. Khoảng 15 phút cho video dài 2–3 phút.
-7. **QA.** Các gate bên dưới chạy tự động; còn gate nào fail thì chưa giao file.
+7. **QA.** Các gate bên dưới chạy tự động; còn gate nào fail thì chưa giao file. Một sub-agent mới cũng xem thử như người xem
+   lần đầu để chắc là các cảnh dễ hiểu ([docs/SHOT_REVIEW.md](docs/SHOT_REVIEW.md)); cảnh nào chưa ổn thì agent tự làm lại.
 8. **Premiere.** Agent dựng `<video>.prproj` với đủ các shot trên timeline, chữ là layer live chỉnh sửa được.
 9. **Chia sẻ.** Upload `final.mp4`, file `.prproj` và thư mục `premiere_media` cùng nhau (ví dụ lên Google Drive). Người
    mở project chỉ cần bấm **Locate** một lần khi Premiere báo "media offline" và chọn tới bản `premiere_media` của họ;

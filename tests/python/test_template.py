@@ -85,3 +85,50 @@ def test_guides_and_template_keep_the_held_shot_rule():
     g = open(os.path.join(HOME, "docs", "CAMERA_GUIDE.md"), encoding="utf8").read(); assert "One idea is one held shot" in g and "2 to 5 seconds" not in g
     t = open(os.path.join(T, "timeline.py"), encoding="utf8").read(); assert t.count('("c') <= 13 and "DUO" in t
     p = open(os.path.join(T, "plan.py"), encoding="utf8").read(); assert "def map_cam" in p and "def glide_cam" in p
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows setup")
+def test_setup_and_undo_on_a_made_up_pc(tmp_path):
+    """setup app + obs, then --undo: the old camera app is back byte for byte, the OBS profile is gone, the user's own OBS profile was never touched"""
+    import shutil
+    ig = shutil.ignore_patterns("__pycache__", "jobs"); home = tmp_path / "my checkout"
+    for d in ("pipeline", "lua"): shutil.copytree(os.path.join(HOME, d), home / d, ignore=ig)
+    ac = tmp_path / "game"; app = ac / "apps" / "lua" / "ai_director"; app.mkdir(parents=True); (ac / "acs.exe").write_bytes(b""); (app / "old.lua").write_text("mine")
+    roam = tmp_path / "Roaming"; own = roam / "obs-studio" / "basic" / "profiles" / "Mine"; own.mkdir(parents=True); (own / "basic.ini").write_text("keep"); prof = own.parent / "AI_Director"
+    env = dict(os.environ, APPDATA=str(roam), LOCALAPPDATA=str(tmp_path / "Local"), ACD_AC_ROOT=str(ac), ACD_CONFIG=str(home / "acd_config.ini"), PYTHONIOENCODING="utf8")
+    run = lambda *a: subprocess.run([sys.executable, str(home / "pipeline" / "tools" / "setup.py"), *a], capture_output=True, text=True, encoding="utf8", env=env)
+    r = run("app", "obs")
+    if "is running" in r.stdout: pytest.skip("AC or OBS is open")
+    assert not r.returncode, r.stdout + r.stderr
+    assert (app / "ai_director.lua").exists() or any(app.glob("*.lua")) and not (app / "old.lua").exists(); assert (prof / "basic.ini").is_file() and str(home).replace("\\", "/") in (prof / "basic.ini").read_text(encoding="utf8")
+    assert "same version" in run("app").stdout and "there already" in run("obs").stdout                 # a second run changes nothing
+    r = run("--undo"); assert not r.returncode, r.stdout + r.stderr
+    assert (app / "old.lua").read_text() == "mine" and len(list(app.iterdir())) == 1 and not prof.exists() and (own / "basic.ini").read_text() == "keep"
+
+def review_project(d, cuts):
+    s = d / "_files" / "scripts"; s.mkdir(parents=True); (d / "_files" / "seg").mkdir()
+    (s / "edit.py").write_text(f"SHOTS = {cuts!r}\nVO = {{1: 0.1, 2: 4.0}}\nRAW = {{k: 't_' + k for k, a, b in SHOTS}}\nPIECES = {{k: [(1.0, 1.0 + b - a)] for k, a, b in SHOTS}}\n")
+    (s / "plan.py").write_text("S = {'t_a': dict(car=1, t0=10., shot_type='orbit', params=dict(radius=5, height=2)), 't_b': dict(car=2, t0=50., shot_type='keyframe_path', params=dict(keys=[dict(t=0, pos=[0, 90, 0], look=[0, 0, 0], fov=50)])), 't_c': dict(car=2, t0=54., shot_type='tripod', params={})}\n")
+    (s / "caps.py").write_text("CAPS = [(0.2, 3.5, 'one|two'), (4.1, 7.0, 'three')]\n")
+    for k, a, b in cuts: subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=s=108x192:r=10:d={b - a}", "-c:v", "libx264", "-preset", "ultrafast", str(d / "_files" / "seg" / f"{k}.mkv")], check=True)
+
+def test_shot_review_blocks_until_a_fresh_pass(tmp_path):
+    """no review = blocked; a failed section is asked again alone; a changed picture asks again; three failed rounds are needed to accept"""
+    review_project(tmp_path, [("a", 0.0, 3.9), ("b", 3.9, 6.0), ("c", 6.0, 8.0)]); R = lambda *a: tool("shot_review.py", str(tmp_path), *a); D = tmp_path / "_files" / "qc" / "review" / "final"
+    checks = ("place", "words", "cuts", "pace", "big_picture", "graphics")
+    def verdict(sec, bad=(), **kw):
+        key = re.search(r'"key": "([0-9a-f]{16})"', (D / "pack.md").read_text(encoding="utf8"))[1]
+        (D / "verdict.json").write_text(json.dumps(dict(key=key, by="sub-agent", story="a story", overall=dict(followable=not bad, why=""), sections={n: dict(teaches="shows a made-up car", checks={c: "fail" if n in bad and c == "pace" else "pass" for c in checks}, fails=[dict(check="pace", clip="c", time="6", reason="lost", fix="hold")] if n in bad else [], verdict="fail" if n in bad else "pass") for n in sec}, **kw)), encoding="utf8")
+    assert R("status", "final").returncode == 1 and "not reviewed" in R("check", "final").stdout
+    r = R("pack", "final"); assert not r.returncode, r.stderr
+    t = (D / "pack.md").read_text(encoding="utf8"); assert "one two" in t and "another car" in t and (D / "sheet_01a.jpg").exists() and (D / "sheet_02a.jpg").exists()
+    verdict(["1"]); assert "incomplete" in R("check", "final").stdout                                    # a section was not judged
+    verdict(["1", "2"], bad=["2"]); r = R("check", "final"); assert r.returncode == 1 and "FAIL in sections 2" in r.stdout and "hold" in r.stdout
+    assert R("accept", "final", "--reason", "tired").returncode                                           # not after one round
+    assert "make a new pack" in R("check", "final").stdout or R("check", "final").returncode == 1
+    R("pack", "final"); assert "Judge these sections: 2." in (D / "pack.md").read_text(encoding="utf8") and not (D / "sheet_01a.jpg").exists()
+    verdict(["2"]); r = R("check", "final"); assert not r.returncode and "PASS" in r.stdout and not R("status", "final").returncode
+    f = tmp_path / "_files" / "seg" / "a.mkv"; f.write_bytes(f.read_bytes() + b"x"); r = R("status", "final"); assert r.returncode == 1 and "sections 1 have no passing" in r.stdout
+    r = R("pack", "plan"); assert not r.returncode and "circles the car" in (D.parent / "plan" / "pack.md").read_text(encoding="utf8")
+
+def test_delivery_asks_for_the_shot_review():
+    s = open(os.path.join(T, "deliver2.py"), encoding="utf8").read(); assert s.index("shot_review.py") < s.index("final_tmp") and "sys.exit" in s[s.index("shot_review.py"):s.index("seg/list.txt")]

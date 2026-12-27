@@ -1,5 +1,5 @@
 @echo off
-rem One launcher for everything:  acd setup | doctor | new | run | session     (in PowerShell: .\acd doctor)
+rem One launcher for everything:  acd setup | doctor | new | run | session | review     (in PowerShell: .\acd doctor)
 rem It uses the checkout's own Python environment (.venv), which "acd setup" creates.
 setlocal
 set "H=%~dp0"
@@ -28,8 +28,9 @@ if /i "%~1"=="doctor" set "T=doctor.py"
 if /i "%~1"=="new" set "T=new_project.py"
 if /i "%~1"=="run" set "T=run_pipeline.py"
 if /i "%~1"=="session" set "T=session.py"
+if /i "%~1"=="review" set "T=shot_review.py"
 if not defined T (
-  echo Usage: acd setup ^| doctor ^| new ^| run ^| session   ^(add -h for help, e.g. acd new -h^)
+  echo Usage: acd setup ^| doctor ^| new ^| run ^| session ^| review   ^(add -h for help, e.g. acd new -h^)
   exit /b 1
 )
 set "ARGS="

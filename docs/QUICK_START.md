@@ -100,9 +100,21 @@ screen in `scripts\overlays.py`:
 ```powershell
 .\acd session stop projects\my_video
 ```
-**Build everything**: captions, graphics, sound, final video, thumbnail, Premiere project. Close your own Premiere project first.
+**Build the picture and the sound:**
 ```powershell
-.\acd run projects\my_video build
+.\acd run projects\my_video edit comp mix
+```
+**Check that the shots make sense.** Every video needs this before delivery. The first command makes picture sheets in `_files\qc\review\final`. With an agent, a fresh
+sub-agent judges them ([SHOT_REVIEW.md](SHOT_REVIEW.md)). Without one, look at the sheets as if you had never seen the video, then confirm with your name:
+```powershell
+.\acd review projects\my_video pack final
+```
+```powershell
+.\acd review projects\my_video accept final --person "your name"
+```
+**Finish**: final video, 15 s cut, thumbnail, Premiere project. Close your own Premiere project first.
+```powershell
+.\acd run projects\my_video deliver premiere
 ```
 
 The result is in `projects\my_video`: `final.mp4`, `my_video.prproj`, and in `_files\deliverables` the 15 s cut, subtitles, thumbnail and small
