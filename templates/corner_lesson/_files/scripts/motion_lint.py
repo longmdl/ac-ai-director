@@ -5,6 +5,8 @@ same piece ranges (edit.PIECES), find runs of repeated frames (full-frame mean a
   - the footage has a run of >2 identical frames (diff < HOLD) that the raw take does not have at the same place
     (held/cloned frames)
   - any edit/comp/deliver/fx script uses setpts, minterpolate, tpad, framerate/fps filters, or "-r" other than 60 on footage
+  - a shot shakes: camera path, picture (finished shot, graphics included), followed car or the graphics on it (docs/SHAKE_LINT.md; whip and light-leak
+    frames are left out). rec_all.py runs the same check on every take right after recording and records again
 Repeated frames that ARE in the raw take are AC/capture lag: by default they are only reported ("stutter report" line,
 "raw_lag" in the json); with MOTION_STRICT=1 a run of 3+ identical frames in a used raw range FAILS (re-record the take).
   python scripts/motion_lint.py [shot ...]        exit 1 on FAIL"""
@@ -84,6 +86,16 @@ for k, a, b in edit.SHOTS:
     long_ours = [(t, n) for t, n in R["shots"][k]["ours"] if n >= (1 if k in LOCKED else 2)]    # 2 repeats = 3 identical frames in a row
     if long_ours: bad(f"{k}: repeated-frame runs not in the raw take at {long_ours[:6]}")
     print(f"{k}: {len(fo)} frames, raw lag runs {len(lag)} (longest {max([n for t, n in lag] or [0])}), ours {len(ours)}")
+# ---- shake: the finished shots seg/<shot>.mkv against the limits in shake_lint.LIM. Never only reported: a shaking shot blocks delivery
+import shake, fx
+SEG = os.environ.get("SEG_DIR", "seg")
+def shaky(k):
+    a, b = [(x, y) for i, x, y in edit.SHOTS if i == k][0]; n = round(b * 60) - round(a * 60)
+    return shake.used(edit.RAW[k], edit.PIECES[k][0][0], n, f"{SEG}/{k}.mkv", [i for i in range(n) if fx.active(round(a * 60) / 60 + i / 60)])
+with ThreadPoolExecutor(int(os.environ.get("SHAKE_JOBS", "5"))) as P:
+    for k, r in zip(want, P.map(shaky, want)):
+        R["shots"][k]["shake"] = r; print(shake.L.line(k, r))
+        for m in r["bad"]: bad(f"{k}: {m}. Re-record it with a steady camera (docs/SHAKE_LINT.md)")
 pat = re.compile(r"setpts|minterpolate|tpad|framerate=|fps=|\"-r\",\s*\"(?!60\")")
 for s in ("edit.py", "comp.py", "fx.py", "deliver2.py", "premiere_xml.py"):
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), s)

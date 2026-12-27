@@ -64,7 +64,7 @@ cd ac-ai-director
 `.\acd setup --dry-run` shows what would change and `.\acd setup --undo` puts it back. Paths are found by themselves and written to `acd_config.ini`,
 where you can correct them. What setup does not do for you, and how to do its steps by hand:
 
-- [ ] **Camera app by hand.** Drag `dist/ai_director_v0.3.0.zip` onto the Content Manager window and click **Install**. Undo: delete
+- [ ] **Camera app by hand.** Drag `dist/ai_director_v0.3.1.zip` onto the Content Manager window and click **Install**. Undo: delete
   `<AC root>\apps\lua\ai_director`. Details: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
 - [ ] **Voice key.** `FISH_KEY` and `FISH_VOICE` in the git-ignored `.env`. A private voice only works with a key of the account that owns it, and
   nobody's voice should be cloned without their consent. Or record your own voice.
@@ -129,7 +129,7 @@ By hand, the same steps for the corner lesson are in [docs/QUICK_START.md](docs/
 | Camera gates | `gates.py` | camera inside geometry, under the ground, through cars |
 | Overlay QA | `comp.py qa` | text or cards overlapping, uneven gaps, text outside the safe area (every frame) |
 | Voice QA + timeline lint | `voice_qa.py` | clipped last words, loud tails, missing fades, last word not heard by speech-to-text, overlapping or masked voice, the 15 s cut muting mid-word, Premiere XML/media mismatch, stale .prproj |
-| Motion lint | `motion_lint.py` | held, cloned or retimed frames and any speed/fps filter. AC lag already in the raw takes is only listed in a one-line *stutter report* for you to check by eye (`MOTION_STRICT=1` makes it fail) |
+| Motion lint | `motion_lint.py` | shots that shake ([docs/SHAKE_LINT.md](docs/SHAKE_LINT.md)), held, cloned or retimed frames and any speed/fps filter. AC lag already in the raw takes is only listed in a one-line *stutter report* for you to check by eye (`MOTION_STRICT=1` makes it fail) |
 
 House rules the gates and agent keep: real-time footage with AC's own sound (no slow motion, no fake engine sounds),
 captions in Alexandria Bold yellow `#D1DD29`, never naming a driver who makes a mistake. Full style:

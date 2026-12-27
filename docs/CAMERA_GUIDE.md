@@ -29,7 +29,7 @@ The viewer has to follow one car through one corner. Fast cutting between close 
 | High behind the car | `drone(car, **RUN)` | the run down the straight |
 
 `python scripts\mapview.py` prints how high the camera is and how big a car gets. Under about 4 pixels per metre cars are hard to see: shorten `S0`/`S1` there.
-In a `path`, key times count from 1.8 s before the take (`LEADIN`), and the camera stops at the last key: put that key after the end of the take.
+In a `path` (not `glide_cam`, which uses replay seconds), key times count from 1.8 s before the take (`LEADIN`), and the camera stops at the last key: put that key after the end of the take.
 
 These are the way to a clear lesson, not a limit: use another shot when it tells the idea better. Whether it does is judged by the [shot sense check](SHOT_REVIEW.md).
 

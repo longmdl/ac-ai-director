@@ -4,6 +4,10 @@
 -- frame, like DroneCamPro's AutoMove) or in world coordinates (`space = world`). Position is a
 -- Catmull-Rom spline through the keys; every other channel (aim, pan/tilt/roll, fov, focus) is
 -- interpolated with per-key easing. A key without `look` aims at the car.
+-- Aim points follow the same spline as the position: a straight-line aim under a curved position
+-- twists the picture between keys. Easing defaults to `auto`: one move (2 keys) starts and stops
+-- softly, a path of 3+ keys runs through its keys without stopping at each one.
+-- `clock = replay`: key times are replay seconds, so the camera is at the same place on every run.
 --
 -- keys: [{ t = 0, pos = [right, up, fwd] (or world xyz),
 --          look = [..] optional aim point in the same space,
@@ -15,6 +19,7 @@ local rm = require('src/rig_math')
 local base = require('src/shot_base')
 local params = require('src/params')
 local focusLib = require('src/focus')
+local replay = require('src/replay')
 
 local MAX_KEYS = 64
 
@@ -62,10 +67,10 @@ local SCHEMA = base.commonSchema({
     { t = 6, pos = { 0, 1.2, 9 }, ease = 'out' },
   }, list = validateKeys },
   interp = { default = 'spline', enum = { 'spline', 'linear' } },
-  ease = { default = 'smooth', enum = rm.EASINGS, doc = 'default easing between keys' },
+  ease = { default = 'auto', enum = { 'auto', 'linear', 'in', 'out', 'in_out', 'smooth' }, doc = 'default easing between keys; auto = smooth for 2 keys, linear (no stop at each key) for 3+' },
   speed = { default = 1, min = 0.05, max = 10, doc = 'playback speed of the key timeline' },
   loop = { default = false },
-  clock = { default = 'sim', enum = { 'sim', 'real' }, doc = 'sim follows replay speed/pause; real ignores it' },
+  clock = { default = 'sim', enum = { 'sim', 'real', 'replay' }, doc = 'sim follows replay speed/pause; real ignores it; replay = key times are replay seconds (inside shot_run)' },
   positionSmoothing = { default = 0, min = 0, max = 5 },
   pan = { default = 0, min = -180, max = 180 },
   tilt = { default = 0, min = -89, max = 89 },
@@ -111,7 +116,9 @@ function M.new(p, startPosition)
     for j = 1, n - 1 do if t < keys[j + 1].t then i = j; break end end
     local a, b = keys[i], keys[i + 1]
     local u = math.clamp((t - a.t) / math.max(1e-6, b.t - a.t), 0, 1)
-    local e = rm.ease(b.ease or q.ease, u)
+    local kind = b.ease or q.ease
+    if kind == 'auto' then kind = n > 2 and 'linear' or 'smooth' end
+    local e = rm.ease(kind, u)
     local pa, pb = params.vec(a.pos), params.vec(b.pos)
     local pos
     if q.interp == 'spline' then
@@ -123,8 +130,16 @@ function M.new(p, startPosition)
     end
     local la = a.look and params.vec(a.look) or subjectL
     local lb = b.look and params.vec(b.look) or subjectL
+    local look
+    if q.interp == 'spline' and a.look and b.look then
+      local l0 = keys[i - 1] and keys[i - 1].look and params.vec(keys[i - 1].look) or la * 2 - lb
+      local l3 = keys[i + 2] and keys[i + 2].look and params.vec(keys[i + 2].look) or lb * 2 - la
+      look = rm.catmull(l0, la, lb, l3, e)
+    else
+      look = la + (lb - la) * e
+    end
     return {
-      pos = pos, look = la + (lb - la) * e,
+      pos = pos, look = look,
       pan = lerp(a.pan, b.pan, e), tilt = lerp(a.tilt, b.tilt, e), roll = lerp(a.roll, b.roll, e),
       fov = lerp(a.fov, b.fov, e), focusDistance = lerp(a.focusDistance, b.focusDistance, e),
     }
@@ -143,7 +158,13 @@ function M.new(p, startPosition)
     end
     local clockDt = q.clock == 'real' and realDt or (dt or 0)
     local duration = q.keys[#q.keys].t
-    self.time = self.time + clockDt * q.speed
+    if q.clock == 'replay' then
+      -- the replay is paused at the end of a driven shot: keep the last time, so a still shows the last frame
+      if replay.isDriving() then self.time = replay.time(); self.driven = true
+      elseif not self.driven then self.time = replay.currentTime() end
+    else
+      self.time = self.time + clockDt * q.speed
+    end
     if self.time > duration then
       if q.loop then self.time = self.time % math.max(duration, 1e-3) else self.time = duration; self.finished = true end
     end

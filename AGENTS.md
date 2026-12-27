@@ -91,7 +91,7 @@ To change one card, shot or line: edit it, then `comp -- <clip>`, `mix`, `delive
 | Overlay QA | `comp.py qa` (`sum_style.qa_check`) | text over bars, uneven gaps, text off-safe-area, overlapping cards |
 | Shot sense check | `acd review <project> pack / check final` | too many cuts, viewer loses the car or the place, picture and words differ, cuts inside an explained action |
 | Voice QA + timeline lint | `voice_qa.py` (`clips`, `deliver`, `prebuild`, `all`) | clipped last words, loud tails, missing fades, last word not heard, VO overlaps, masking, cut15 mute inside a word, Premiere XML/media mismatch, stale .prproj |
-| Motion lint | `motion_lint.py` (run by `deliver2.py`) | held/cloned/retimed frames, frame-count mismatch, any `setpts`/`minterpolate`/`fps=` retiming, fails; AC lag in the raw takes (runs of 3+ identical frames) is printed as a one-line stutter report, failing only with MOTION_STRICT=1 |
+| Motion lint | `motion_lint.py` (run by `deliver2.py`) | a shot that shakes (`docs/SHAKE_LINT.md`; `rec_all.py` checks every take too and records again), held/cloned/retimed frames, frame-count mismatch, any `setpts`/`minterpolate`/`fps=` retiming, fails; AC lag in the raw takes (runs of 3+ identical frames) is printed as a one-line stutter report, failing only with MOTION_STRICT=1 |
 
 ## House rules (from the channel owner; keep them)
 

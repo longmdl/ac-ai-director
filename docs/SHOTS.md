@@ -75,7 +75,9 @@ Planted camera that pans to follow (`lookSmoothing` = operator lag on the pan).
 Keys: `t` (s, increasing), `pos`, optional `look` (aim point, same space; default = the car), `pan`, `tilt`,
 `roll`, `fov`, `focusDistance`, `ease` (`linear|in|out|in_out|smooth`, easing *into* this key). Channels
 inherit from the previous key. `space = world` puts keys in world coordinates (crane over a hairpin while
-the car drives through). `clock = real` ignores replay speed. 2 to 64 keys.
+the car drives through). `clock = real` ignores replay speed; `clock = replay` reads key times as replay seconds (use it to
+follow a car). `ease` default `auto`: 2 keys = smooth start and stop, 3 or more = no stop at the keys. Never ease at the
+points of a path that follows a car: the camera stops at each one and the picture shakes ([SHAKE](SHAKE_LINT.md)). 2 to 64 keys.
 
 ## `f1_study`, `swish_pan`, `pass_cam` (v0.3)
 

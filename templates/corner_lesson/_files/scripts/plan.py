@@ -33,11 +33,12 @@ def map_cam(car):
     """the locked view of the whole corner from above, the same for every pass (mapview.py)"""
     return dict(car=car, above=True, locked=True, shot_type="keyframe_path", params=dict(space="world", avoidOcclusion=False, keys=[dict(t=0, **M.MAP), dict(t=90, **M.MAP)]))
 def glide_cam(car, t0, d, h=95., win=.9):
-    """straight down like map_cam and with the same map direction, but closer: glides along with the car"""
+    """straight down like map_cam and with the same map direction, but closer: glides along with the car.
+    Steady because key times are replay seconds (clock="replay"), camera and aim are the same smoothed curve, and nothing eases at a key (ease="linear")"""
     p = R[car]["p"].astype(float); n = int(win / DT) | 1; k = np.hanning(n + 2)[1:-1]; k /= k.sum(); keys = []
-    for t in np.arange(0, LEADIN + d + 2, .3):
-        i = int(np.clip(round((t0 - LEADIN + t) / DT), n // 2, len(p) - n // 2 - 1)); keys.append(dict(t=round(float(t), 2), **M.cam((p[i - n // 2:i + n // 2 + 1] * k[:, None]).sum(0), M.UP, h, 60)))
-    return dict(path(car, keys), scene=False)
+    for i in range(round((t0 - 2.4) / DT), round((t0 + d + 1.2) / DT), round(.3 / DT)):      # keys sit exactly on replay frames
+        j = int(np.clip(i, n // 2, len(p) - n // 2 - 1)); keys.append(dict(t=round(i * DT, 3), **M.cam((p[j - n // 2:j + n // 2 + 1] * k[:, None]).sum(0), M.UP, h, 60)))
+    s = dict(path(car, keys), scene=False); s["params"].update(clock="replay", ease="linear"); return s
 def end_cam(car): return pod(car, tp(Z - 100, 1, 4, 2.2), zoom="lock", frameHeight=7, maxFov=45)
 def busy(s, span=260):
     """(car, time) when the most cars pass lap distance s close together: the "whole field" shot"""

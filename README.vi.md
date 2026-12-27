@@ -64,7 +64,7 @@ cd ac-ai-director
 `.\acd setup --dry-run` cho xem trước, `.\acd setup --undo` trả lại như cũ. Đường dẫn được tự tìm và ghi vào `acd_config.ini`, sai chỗ nào thì sửa ở đó. Những
 việc setup không làm thay bạn, và cách làm tay từng bước:
 
-- [ ] **App camera (làm tay).** Kéo `dist/ai_director_v0.3.0.zip` thả vào cửa sổ Content Manager rồi bấm **Install**. Gỡ: xoá thư mục
+- [ ] **App camera (làm tay).** Kéo `dist/ai_director_v0.3.1.zip` thả vào cửa sổ Content Manager rồi bấm **Install**. Gỡ: xoá thư mục
   `<AC root>\apps\lua\ai_director`. Chi tiết: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
 - [ ] **Key giọng đọc.** `FISH_KEY` và `FISH_VOICE` nằm trong file `.env` (git bỏ qua file này). Giọng riêng chỉ chạy với key của tài khoản sở hữu giọng đó,
   và không clone giọng của ai khi họ chưa đồng ý. Bạn cũng có thể tự thu giọng.
