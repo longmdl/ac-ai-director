@@ -17,7 +17,7 @@ def start(role): return float(t_at(role, max(A + 2, CORNER["brake"] - 25)))     
 def o_slow_map(cv, cam, t, T):
     """the mistake from above, braking to exit in one shot"""
     trail(cv, cam, slow, T, start("slow"), BAD); ring(cv, cam, slow, T, BAD)
-    k = when(3, "Vào", 1) - .1; g = F["slow"]["gas"]; w = fade(t, k) if g and g > AP + 3 else 0
+    k = when(3, "Vào") - .1; g = F["slow"]["gas"]; w = fade(t, k) if g and g > AP + 3 else 0
     stripe(cv, cam, TURN, "Bẻ lái", REF, seen("slow", TURN, T), 130); stripe(cv, cam, AP, "Apex", REF, seen("slow", AP, T) * (1 - w), 130)
     if w:                                                            # the stretch where the car has to wait before the throttle
         poly(cv, cam, driven("slow", AP, g), (255, 255, 255), w, 16); stripe(cv, cam, AP + (g - AP) / 2, "Chờ xe chậm lại", REF, w, 130, away=g + 25, width=.1); stripe(cv, cam, g, "Giờ mới lên ga", BAD, fade(t, when(3, "lên") - .1), 130, away=AP - 25)

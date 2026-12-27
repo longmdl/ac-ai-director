@@ -71,4 +71,8 @@ if __name__ == "__main__":
     if END / len(SHOTS) < 5: print("note: many short clips. House rule: about 6 s per clip, one idea = one held shot (docs/CAMERA_GUIDE.md)")
     if up < .4: print("note: little of the video is seen from above. House rule: teach the corner on map_cam, so people can follow the whole line")
     if QMUTE > 14.6: print("the 15 s cut would be cut off mid-sentence: choose an earlier CUT15 in timeline.py"); bad += 1
-    raise SystemExit(1 if bad and words.READY else 0)
+    import re                                        # the words overlays.py waits for: a wrong one must show up now, not after filming
+    for n, w, k in re.findall(r"""when\((\d+), *["']([^"']+)["'](?:, *(\d+))?""", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "overlays.py"), encoding="utf-8-sig").read()):
+        try: words.find(int(n), w, int(k or 0))
+        except (KeyError, IndexError, SystemExit) as e: print(f"overlays.py: {e}"); lost = True
+    raise SystemExit(1 if (bad and words.READY) or "lost" in globals() else 0)
