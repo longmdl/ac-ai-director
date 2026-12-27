@@ -8,7 +8,7 @@
 - **Scene collection `AI_Director`**: one scene "AC" with a Game Capture of `acs.exe` (cursor and overlays off) and an
   Application Audio Capture of `acs.exe` only, so no Windows sounds or music end up in the takes.
 
-Install (OBS closed), pointing recordings at your project:
+`.\acd setup obs` installs both; `.\acd session start <project>` points the recordings at that project. By hand (OBS closed):
 ```powershell
 powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1 -Project projects\my_video
 ```

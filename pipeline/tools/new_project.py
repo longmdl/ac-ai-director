@@ -1,6 +1,6 @@
 """Start a new video:
 
-  python pipeline/tools/new_project.py <name> --replay <file.acreplay> [--title "Video title"] [--template corner_lesson|turn1_survival] [--dir projects]
+  acd new <name> --replay <file.acreplay> [--title "Video title"] [--template corner_lesson|turn1_survival] [--dir projects]
 
 corner_lesson (default)  the current house style: a data lesson about one corner (lime title boxes, data cards, gap graph, driven lines)
 turn1_survival           the older worked example: mistakes in a race start, shots placed by hand
@@ -46,7 +46,7 @@ music_drop = 0
 acd_home = {HOME}
 """)
     print(f"created {root}\ntrack {track} / {layout or '(no layout)'}"); r = os.path.relpath(root)
-    if o.template == "corner_lesson": print(f"next:  python pipeline/tools/run_pipeline.py \"{r}\" analyse")
+    if o.template == "corner_lesson": print(f"next:  acd run \"{r}\" analyse")
     else: print("next: edit _files/scripts/plan.py + edit.py for your shots and write _files/docs/script.txt (one line per voice line)")
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf8", errors="replace")

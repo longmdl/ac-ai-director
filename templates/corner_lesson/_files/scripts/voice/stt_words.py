@@ -17,7 +17,7 @@ for n in words.SC:
     else:
         if m is None:
             try: from faster_whisper import WhisperModel
-            except ImportError: raise SystemExit("faster-whisper is not in this Python: use the voice_py one (python pipeline/tools/setup.py voice-tools)")
+            except ImportError: raise SystemExit("faster-whisper is not in this Python: use the voice_py one (acd setup voice-tools)")
             print(f"loading {MODEL} (the first time it is downloaded)", flush=True); m = WhisperModel(MODEL, device="cpu", compute_type="int8", cpu_threads=int(os.environ.get("THREADS", "6")))
         g, _ = m.transcribe(p, language=acd.project("language", "vi"), word_timestamps=True, beam_size=5, condition_on_previous_text=False); W = [dict(w=w.word.strip(), s=round(w.start, 2), e=round(w.end, 2), p=round(w.probability, 2)) for s in g for w in s.words]
         json.dump(W, open(sj, "w", encoding="utf8"), ensure_ascii=False)

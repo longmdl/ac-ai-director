@@ -14,7 +14,7 @@ steps
   fonts      Alexandria, Inter, Roboto for the current Windows user (open licence)
   premiere   SUM Bridge extension, so that the Premiere project is built without clicks
 Not installed by this: Assetto Corsa, Content Manager, CSP, OBS, ffmpeg, Premiere. acd doctor says what is missing."""
-import argparse, filecmp, json, os, shutil, subprocess, sys, time
+import argparse, json, os, shutil, subprocess, sys, time
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(HOME, "pipeline")); import acd_core as C
 for f in (sys.stdout, sys.stderr): f.reconfigure(encoding="utf8", errors="replace")
 STEPS = ("packages", "voice", "config", "app", "obs", "fonts", "premiere"); BK = os.path.join(HOME, "setup_backup"); STATE = os.path.join(BK, "state.json")
@@ -23,7 +23,13 @@ def state(): return json.load(open(STATE, encoding="utf8")) if os.path.exists(ST
 def save(s): os.makedirs(BK, exist_ok=True); json.dump(s, open(STATE, "w", encoding="utf8"), ensure_ascii=False, indent=1)
 def running(exe): return exe.lower() in subprocess.run(["tasklist", "/NH", "/FI", f"IMAGENAME eq {exe}"], capture_output=True, text=True, errors="replace").stdout.lower()
 def same(a, b):
-    d = filecmp.dircmp(a, b, ignore=["__pycache__"]); return not (d.left_only or d.diff_files or d.funny_files) and all(same(os.path.join(a, x), os.path.join(b, x)) for x in d.common_dirs)
+    """same files in b as in a (line endings do not count)"""
+    for d, sub, F in os.walk(a):
+        sub[:] = [x for x in sub if x != "__pycache__"]
+        for f in F:
+            q = os.path.join(b, os.path.relpath(os.path.join(d, f), a))
+            if not os.path.isfile(q) or open(q, "rb").read().replace(b"\r\n", b"\n") != open(os.path.join(d, f), "rb").read().replace(b"\r\n", b"\n"): return False
+    return True
 class Stop(Exception): pass
 class Setup:
     def __init__(s, dry): s.dry = dry; s.st = state(); s.dir = os.path.join(BK, time.strftime("%Y%m%d_%H%M%S"))

@@ -22,7 +22,7 @@ def rec(i):
     b=set(glob.glob("obs/*.mkv")); K.press(0x7C); time.sleep(1.5)
     d=run(s,s["t0"],s["t1"],marker=True,live=True,preroll=1.5); time.sleep(.7); K.press(0x7D); time.sleep(2.5)
     new=sorted(set(glob.glob("obs/*.mkv"))-b)
-    if not new: raise SystemExit("OBS wrote no file into _files/obs: is OBS running with the AI_Director profile, and does its recording path point here? (python pipeline/tools/session.py start <project>)")
+    if not new: raise SystemExit("OBS wrote no file into _files/obs: is OBS running with the AI_Director profile, and does its recording path point here? (acd session start <project>)")
     src=new[-1]; GX,GY,GW,GH=geometry(src); OW=round(1600*GW/GH/2)*2; N=round((s["t1"]-s["t0"])*60)
     o=subprocess.run(["ffmpeg","-v","error","-i",src,"-vf",f"crop={GW}:20:{GX}:{GY+4},format=gray","-f","rawvideo","-"],capture_output=True).stdout
     fr=np.frombuffer(o,np.uint8).reshape(-1,20,GW); first={}

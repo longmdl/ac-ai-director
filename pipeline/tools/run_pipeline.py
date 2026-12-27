@@ -1,6 +1,6 @@
 """Run the video pipeline for one project, stage by stage, stopping at the first failing step or QA gate.
 
-  python pipeline/tools/run_pipeline.py <project dir> [stage ...] [-- extra words for the stage's script]
+  acd run <project dir> [stage ...] [-- extra words for the stage's script]
 
 stages (corner_lesson template):
   analyse   read the replay, list the corners                             then: ... pick -- --corner 3 --name "Turn 3" --track-name "My track"
@@ -21,7 +21,7 @@ import os, sys, subprocess, configparser, glob
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(HOME, "pipeline")); import acd_core as C
 for f in (sys.stdout, sys.stderr): f.reconfigure(encoding="utf8", errors="replace")
-if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"): raise SystemExit(__doc__)
+if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"): print(__doc__); sys.exit(0 if len(sys.argv) > 1 else 1)
 A = sys.argv[2:]; X = A[A.index("--") + 1:] if "--" in A else []; A = A[:A.index("--")] if "--" in A else A
 proj = os.path.abspath(sys.argv[1]); F = os.path.join(proj, "_files") if os.path.isdir(os.path.join(proj, "_files")) else proj
 if not os.path.isfile(os.path.join(F, "project.ini")): raise SystemExit(f"no project.ini in {F}: is this a project made by new_project.py?")

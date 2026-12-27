@@ -7,7 +7,7 @@ ok = fine, WARN = works but read it, MISSING = fix this first. Exit code 1 if so
 import configparser, glob, importlib.util, json, os, re, subprocess, sys, urllib.request, urllib.error, ctypes, shutil
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(HOME, "pipeline")); import acd_core as C
 for f in (sys.stdout, sys.stderr): f.reconfigure(encoding="utf8", errors="replace")
-if "-h" in sys.argv or "--help" in sys.argv: raise SystemExit(__doc__)
+if "-h" in sys.argv or "--help" in sys.argv: print(__doc__); sys.exit()
 BAD = []; WARN = []
 def ok(what, text=""): print(f"  ok       {what}" + (f": {text}" if text else ""))
 def warn(what, text): print(f"  WARN     {what}: {text}"); WARN.append(what)

@@ -1,8 +1,8 @@
 """Everything AC needs for a recording session, started and put back with one command.
 
-  python pipeline/tools/session.py start <project> [--audio-gain 14]   bridge, OBS (recording into this project), AC with the project's replay
-  python pipeline/tools/session.py status <project>
-  python pipeline/tools/session.py stop <project>                      releases the camera, closes what start opened, restores the OBS settings
+  acd session start <project> [--audio-gain 14]   bridge, OBS (recording into this project), AC with the project's replay
+  acd session status <project>
+  acd session stop <project>                      releases the camera, closes what start opened, restores the OBS settings
 
 It changes two things in OBS's AI_Director profile while a session runs: the recording folder, and (with --audio-gain) the level of the game
 sound. Both are copied to <project>/_files/session.json first and put back by stop. Programs that were already open are left alone."""
@@ -23,7 +23,7 @@ def load(): return json.load(open(ST, encoding="utf8")) if os.path.exists(ST) el
 def save(s): json.dump(s, open(ST, "w", encoding="utf8"), ensure_ascii=False, indent=1)
 def rec_path(new=None):
     b = open(INI, "rb").read(); m = re.search(rb"(?m)^RecFilePath=([^\r\n]*)", b)
-    if not m: sys.exit(f"no RecFilePath in {INI}: run  python pipeline/tools/setup.py obs")
+    if not m: sys.exit(f"no RecFilePath in {INI}: run  acd setup obs")
     if new is not None: open(INI, "wb").write(b[:m.start(1)] + new.encode("utf8") + b[m.end(1):])
     return m[1].decode("utf8")
 def gain(new=None):
@@ -55,7 +55,7 @@ def start():
     rp = C.replay_path()
     if not os.path.isfile(rp): sys.exit(f"replay not found: {rp}")
     if pid("obs64.exe"): sys.exit("OBS is already open. Close it (its settings can only be changed while it is closed), then run start again")
-    if not os.path.isfile(INI): sys.exit("the AI_Director OBS profile is not installed: python pipeline/tools/setup.py obs")
+    if not os.path.isfile(INI): sys.exit("the AI_Director OBS profile is not installed: acd setup obs")
     if pid("acs.exe") and not (status() or {}).get("connected"): sys.exit("Assetto Corsa is already running without the camera bridge. Close it, then run start again")
     cm = C.cm_exe()
     if not pid("acs.exe") and not os.path.isfile(cm): sys.exit("Content Manager not found: set cm_exe in acd_config.ini")
@@ -73,9 +73,9 @@ def start():
         subprocess.Popen([cm, rp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); print("Content Manager is opening the replay ...", flush=True)
     t = time.time()
     while not (status() or {}).get("connected"):
-        if time.time() - t > o.wait: sys.exit("AC did not connect to the camera bridge. Is the replay on screen? Is the AI Director app installed (python pipeline/tools/doctor.py)? Then run stop and try again")
+        if time.time() - t > o.wait: sys.exit("AC did not connect to the camera bridge. Is the replay on screen? Is the AI Director app installed (acd doctor)? Then run stop and try again")
         time.sleep(2)
-    s["ac"] = pid("acs.exe"); save(s); time.sleep(15); print("AC ok, replay loaded, camera connected. Leave the PC alone while it records.\nnext: run_pipeline.py <project> gates, then record")
+    s["ac"] = pid("acs.exe"); save(s); time.sleep(15); print("AC ok, replay loaded, camera connected. Leave the PC alone while it records.\nnext:  acd run <project> gates, then record")
 def stop():
     s = load()
     if not s: print("no session noted here: nothing to stop"); return

@@ -16,6 +16,7 @@ def geom(i):
 _W={}
 def width(i):
     k=edit.RAW[i]
+    if not os.path.exists(f"raw/{k}.json"): raise SystemExit(f"take {k} is not recorded yet (stage: record)")
     if k not in _W: _W[k]=json.load(open(f"raw/{k}.json")).get("w",2560)
     return _W[k]
 def at(car,T,key="p"):

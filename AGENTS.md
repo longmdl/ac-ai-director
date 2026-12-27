@@ -106,5 +106,4 @@ To change one card, shot or line: edit it, then `comp -- <clip>`, `mix`, `delive
   `pip install pytest numpy pillow && pytest tests/python` (needs ffmpeg on PATH).
 - Live editing the app: `scripts/install_lua_app.ps1` junctions `lua/ai_director` into AC. CSP hot-reloads it: don't
   replace it while a shot is running.
-- Open item: the bridge's dev commands `eval` / `eval_frames` run arbitrary Lua in the game (localhost only). Remove or
-  gate them before treating this as hardened software.
+- The bridge's dev commands `eval` / `eval_frames` are off (`config.DEV_EVAL = false`). Turn them on only in a local copy.

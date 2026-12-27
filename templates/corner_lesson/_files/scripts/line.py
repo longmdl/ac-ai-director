@@ -1,7 +1,7 @@
 """Track geometry from the AI line of the project's track: positions, lap distance, edges."""
 import struct, os, numpy as np, acd
 A=acd.fast_lane()
-if not os.path.isfile(A): raise SystemExit(f"track line not found: {A}\ncheck track= and layout= in project.ini, and ac_root (python pipeline/tools/doctor.py)")
+if not os.path.isfile(A): raise SystemExit(f"track line not found: {A}\ncheck track= and layout= in project.ini, and ac_root (acd doctor)")
 b=open(A,"rb").read(); n=struct.unpack_from("<4i",b)[1]
 P=np.frombuffer(b,np.dtype([("p","<f4",3),("l","<f4"),("id","<i4")]),n,16)
 o=16+20*n; n2=struct.unpack_from("<i",b,o)[0]
