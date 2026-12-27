@@ -41,47 +41,43 @@ does not support the required nvenc API version"*, either update the NVIDIA driv
 | **Custom Shaders Patch (CSP)** | 0.3.2-preview76 | the camera app (Lua) |
 | **OBS Studio** | 32.1.1 | real-time recording |
 | **Adobe Premiere Pro** | 2024 (24.x) | the editable project (optional: the MP4s don't need it) |
-| **Python** | 3.10 or newer (tested 3.13.1) with `numpy pillow scipy aiohttp` | bridge + pipeline |
+| **Python** | 3.10 or newer (tested 3.13.1) | bridge + pipeline |
 | **ffmpeg** on PATH | 7.x or newer | every media step |
 | **faster-whisper** in a second Python env | 1.2.1 | voice timing + voice QA |
 | **Claude Code** or **Codex** | current | the agent that runs it all |
 | Git | any | cloning the repo |
-| Fish Audio API key (optional) | | text-to-speech guide/fallback voice only; you normally record your own voice |
+| Fish Audio API key (optional) | | an AI voice for the narration; or record your own voice |
 
 ---
 
 ## 2. One-time setup
 
-Work through this list once per PC. Each step says how to undo it.
+**The short way is [docs/QUICK_START.md](docs/QUICK_START.md)**: install the programs, then
 
-- [ ] **Clone and install Python packages**
-  ```powershell
-  git clone https://github.com/longmdl/ac-ai-director
-  cd ac-ai-director
-  pip install numpy pillow scipy aiohttp
-  pip install -e python
-  ```
-- [ ] **Voice tools** (separate env so its packages don't clash):
-  ```powershell
-  python -m venv %USERPROFILE%\voice-env
-  %USERPROFILE%\voice-env\Scripts\pip install faster-whisper
-  ```
-- [ ] **Config file.** `copy pipeline\acd_config.example.ini acd_config.ini` and fill in your paths: AC root, AC
-  Documents folder, Content Manager exe, OBS bin folder, the voice-env python, Premiere folder. Any value can also come
-  from an environment variable `ACD_<KEY>`.
-- [ ] **Camera app.** Drag `dist/ai_director_v0.3.0.zip` (also on the [Releases](https://github.com/longmdl/ac-ai-director/releases)
-  page) onto the Content Manager window and click **Install**. Undo: delete `<AC root>\apps\lua\ai_director`.
-  Details: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
+```powershell
+git clone https://github.com/longmdl/ac-ai-director
+cd ac-ai-director
+.\acd setup       # Python packages, camera app, OBS profile, fonts, Premiere bridge; keeps what it replaces
+.\acd doctor      # says in plain words what is missing
+```
+
+`.\acd setup --dry-run` shows what would change and `.\acd setup --undo` puts it back. Paths are found by themselves and written to `acd_config.ini`,
+where you can correct them. What setup does not do for you, and how to do its steps by hand:
+
+- [ ] **Camera app by hand.** Drag `dist/ai_director_v0.3.0.zip` onto the Content Manager window and click **Install**. Undo: delete
+  `<AC root>\apps\lua\ai_director`. Details: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
+- [ ] **Voice key.** `FISH_KEY` and `FISH_VOICE` in the git-ignored `.env`. A private voice only works with a key of the account that owns it, and
+  nobody's voice should be cloned without their consent. Or record your own voice.
 - [ ] **AC graphics for smooth replays.** Apply [docs/GRAPHICS_SETTINGS.md](docs/GRAPHICS_SETTINGS.md): 60 fps cap,
   reflections 1 face per frame, mirrors every other frame. Back up your `Documents\Assetto Corsa\cfg` first.
 - [ ] **HUD apps off while recording.** Close broadcast HUD apps (for example CMRT Broadcast HUD) on the replay desktop:
   they can freeze the game for several seconds and make the takes choppy.
-- [ ] **OBS profile.** `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` adds an
+- [ ] **OBS profile by hand.** `powershell -ExecutionPolicy Bypass -File pipeline\obs\install_obs_profile.ps1` adds an
   `AI_Director` profile and scene collection (game capture of `acs.exe`, game audio only, NVENC). Your own profiles are not
   touched; undo by deleting the profile in OBS. [docs/OBS_SETUP.md](docs/OBS_SETUP.md).
-- [ ] **Fonts** (Alexandria, Inter, Roboto; free OFL fonts):
+- [ ] **Fonts by hand** (Alexandria, Inter, Roboto; free OFL fonts):
   `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install_fonts.ps1`.
-- [ ] **Premiere bridge (SUM Bridge)**, lets the agent open Premiere and build the project with no clicks:
+- [ ] **Premiere bridge (SUM Bridge) by hand**, lets the agent open Premiere and build the project with no clicks:
   `powershell -ExecutionPolicy Bypass -File pipeline\premiere_panel\install.ps1` in your own terminal, then restart Premiere.
   It starts by itself from then on. Undo: `pipeline\premiere_panel\uninstall.ps1`.
   [pipeline/premiere_panel/README.md](pipeline/premiere_panel/README.md).
@@ -89,6 +85,12 @@ Work through this list once per PC. Each step says how to undo it.
 ---
 
 ## 3. Make your first video
+
+New videos start from the **corner lesson template** ([templates/corner_lesson](templates/corner_lesson)), the channel's current style: it finds the lesson in
+your replay, drafts the script with the real numbers, plans the cameras and builds the cards, gap graph and captions. The steps, for an agent and by hand:
+[docs/QUICK_START.md](docs/QUICK_START.md). Guides: [script](docs/SCRIPT_GUIDE.md), [cameras](docs/CAMERA_GUIDE.md), [style](docs/SUM_STYLE_GUIDE.md),
+[music](docs/MUSIC.md). For a video about several incidents in a race, start from the older worked example with `--template turn1_survival`; the walk-through
+below describes that way of working.
 
 Open Claude Code or Codex in the repo folder and say what you want, for example:
 
@@ -115,14 +117,7 @@ The agent follows [AGENTS.md](AGENTS.md) and walks through these steps with you:
    Whoever opens the project clicks **Locate** once on the "media offline" prompt and points it at their copy of
    `premiere_media`; Premiere finds the rest.
 
-By hand, the same steps are:
-
-```powershell
-python pipeline\tools\new_project.py my_video --title "My video" --replay my_race.acreplay --track shanghai
-python pipeline\tools\run_pipeline.py projects\my_video analyse
-python pipeline\tools\run_pipeline.py projects\my_video record      # AC + bridge + OBS running (docs/SETUP_AND_LAUNCH.md)
-python pipeline\tools\run_pipeline.py projects\my_video voice edit comp mix deliver premiere
-```
+By hand, the same steps for the corner lesson are in [docs/QUICK_START.md](docs/QUICK_START.md#3b-by-hand-only-commands).
 
 ---
 
@@ -187,6 +182,8 @@ mirror): `python tools/bench.py <label> [--encoder x264]`, run from `examples/tu
 lua/ai_director/            CSP Lua camera app (what the zip installs)
 python/                     local bridge (127.0.0.1:9787) + ai-director CLI
 pipeline/                   config, house style + fonts, Premiere panel, OBS profile, tools
+templates/corner_lesson/    what a new video starts from (scripts you edit: plan, timeline, overlays)
+acd.cmd                     acd setup | doctor | new | run | session
 examples/turn1_survival/    worked example: scripts, plan, voice script, SRT, Premiere project + XML, benchmark
 docs/                       camera API, shot library, pipeline, QA gates, style guide, graphics, voice template
 tests/                      Lua (mock CSP) + Python tests

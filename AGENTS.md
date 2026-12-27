@@ -3,12 +3,14 @@
 This repo turns Assetto Corsa (AC) replays into finished videos:
 - **Camera**: a CSP Lua app (`lua/ai_director`) flies the in-game camera; a local bridge (`python/`, 127.0.0.1:9787) lets any
   script or agent drive it. It only moves the camera: never drive, steer or control pedals.
-- **Video pipeline** (`pipeline/` + `examples/turn1_survival/_files/scripts`): parse the replay, plan shots, record them in
+- **Video pipeline** (`pipeline/` + `templates/corner_lesson/_files/scripts`): parse the replay, plan shots, record them in
   real time through OBS with AC's own sound, run QA gates, composite overlays and captions in the SUM house style, mix
   the audio, deliver 9:16 video + 15 s cut + SRT + previews, and build a native Premiere Pro project with live text.
 
 Read first:
-- `README.md` Quick start (requirements and setup).
+- `docs/QUICK_START.md`: every command from replay to finished video. `.\acd doctor` first; `.\acd setup` only after the user agreed (it installs things).
+- `docs/SCRIPT_GUIDE.md` (narration), `docs/CAMERA_GUIDE.md` (shots and gates), `docs/MUSIC.md`.
+- `README.md`: requirements and setup in detail.
 - `docs/SETUP_AND_LAUNCH.md`: boot AC + bridge + OBS for recording (resolution, focus, GPU heat).
 - `docs/CAMERA_BRIDGE.md`, `docs/SHOTS.md`, `docs/PROTOCOL.md`, `docs/F1_STUDY.md`: camera API and shot library.
 - `docs/PIPELINE.md` and `docs/EDIT_QC_DELIVER.md`: the pipeline step by step, the QA gates, deliverables.
@@ -36,11 +38,24 @@ on `sys.path`. In docs, `<repo>` means your checkout and `%USERPROFILE%` your Wi
    clean app desktop; `plan.py` helpers `drone()`, `pod()`, `orbit()`, `world()`, `tp()`. Replay time is in seconds.
 5. Always `release` the camera when finished.
 
-## Making a video (summary; details in docs/EDIT_QC_DELIVER.md)
+## Making a video: the corner lesson template (default, the channel's current style)
 
-`python pipeline/tools/new_project.py <name> --replay <file.acreplay> --track <track>` copies the example scripts into
-`projects/<name>/_files`. Run everything from `_files`. `python pipeline/tools/run_pipeline.py projects/<name> [stage]`
-runs the stages below in order and stops at the first failure.
+`.\acd new <name> --replay <file.acreplay> --title "..."` creates `projects/<name>/_files`; `.\acd run projects\<name> <stage>` runs a stage. Work in this order:
+
+1. `analyse` lists the corners; `pick -- --corner N --name ... --track-name ...` compares all passes and writes `lesson.json`. Show the user the numbers. If `pick`
+   finds no clear lesson, say so and try another corner: **never bend the data to the story**.
+2. `script` drafts `docs/script.txt`. Rewrite it by `docs/SCRIPT_GUIDE.md`, then **wait for the user's OK**.
+3. `voice`: Fish sections or the user's `voice/user_raw/NN.wav`. Keys only in `.env`; never print them. Never clone or use a person's voice without their consent.
+4. `draft` checks edit and captions. You edit only `scripts/plan.py` (shots), `scripts/timeline.py` (clips on words) and `scripts/overlays.py` (cards). The rest is engine.
+5. `.\acd session start projects\<name>`, `gates`, **look at every `qc/<shot>.jpg`**, fix cameras, `record`, look at `qc/take_*.jpg`, `.\acd session stop projects\<name>`.
+6. `build` = edit, comp, mix, deliver, premiere. Look at stills (`python scripts/comp.py stills 3 12.5 ...` from `_files`) and the whole video before you hand it over.
+
+To change one card, shot or line: edit it, then `comp -- <clip>`, `mix`, `deliver`, `premiere`. Unchanged clips are skipped.
+
+## Making a video: several incidents (older worked example)
+
+`.\acd new <name> --template turn1_survival --replay <file.acreplay>` copies the example scripts into `projects/<name>/_files`. Run everything from `_files`.
+`.\acd run projects\<name> [stage]` runs the stages below in order and stops at the first failure (details in docs/EDIT_QC_DELIVER.md).
 
 1. **Analyse** (no game): `replay.py`, `race.py`, `lap1.py`, `events.py`, `passes_all.py` find contacts, spins, passes.
    Pick real moments; **never invent events**.

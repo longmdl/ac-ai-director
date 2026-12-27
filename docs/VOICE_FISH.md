@@ -1,15 +1,16 @@
-> **From 25 Dec 2026 the user voices the videos.** Give them a read-along script with pauses; ingest with `voice/ingest_user.py` (see EDIT_QC_DELIVER.md). Fish below is a fallback / timing guide only.
+> For the corner lesson template use `.\acd run <project> voice`; this page explains the service and the older example's scripts. A person's own recording always works in
+> place of Fish.
 
 # Voice-over (Fish Audio) and timing
 
-## Voice settings (fixed by the user)
+## Voice settings
 
 | | |
 |---|---|
 | Service | Fish Audio, `POST https://api.fish.audio/v1/tts` |
-| Voice | `reference_id = 85754f9bd0824b5d9174d4a9ed2696f1` (default from v3, user choice 21 Dec 2026; earlier videos: `525d5f98ec9f49cea6a771a7ecf6c8fd` "Giọng nam trẻ rõ ràng"). `fish_take.py` reads env `FISH_VOICE`. |
+| Voice | `FISH_VOICE` in `.env`. Public voices the channel has used: `85754f9bd0824b5d9174d4a9ed2696f1` ("Giọng Nam Doanh Nghiệp"), earlier `525d5f98ec9f49cea6a771a7ecf6c8fd` ("Giọng nam trẻ rõ ràng"). **A private voice only works with a key from the account that owns it.** Never clone a person's voice without their consent |
 | Model | header `model: drama-3` |
-| Free fallback | model `s2.1-pro-free` (sample: `turn1_survival\voice_test\sample_s2.1-pro-free.mp3`). Use only if the user OKs it or drama-3 is unavailable |
+| Free fallback | model `s2.1-pro-free`, only if the user agrees |
 | Speed | `prosody.speed = 1.1` (env `SPEED` overrides) |
 | Format | wav |
 | Text | the user's script **verbatim**, one request per spoken line |
@@ -50,11 +51,9 @@ STT spelling of English words is loose ("thơn một" for "turn một", "One Lob
   time, normalise the whole track to −0.9 dBFS peak, mono 48 kHz → `voice.wav`.
 - Save each line's `[start, end]` in output seconds to `voice_spans.json` (`{"1": [0.15, 2.011], ...}`);
   `caps.py` times the captions from it.
-- A complete working example of trimming, splicing parts of two takes and laying lines out is
-  `hairpin_tap01\source\voice\cut.py` (it also writes per-word times to `voice\lines.json`). The Turn 1 assembly
-  was done the same way, but its script isn't in the folder.
+- Working code: `examples/turn1_survival/_files/scripts/vo3.py` and `templates/corner_lesson/_files/scripts/vo3.py`.
 
 ## Mix rules
 
-The voice leads, AC's own sound sits underneath (ducked under speech). No SFX. Music bed: use the user's music pool in `SUM_STYLE_GUIDE.md` ("Music pool").
-Loudness target −16 LUFS integrated, −1.5 dBTP. Done by `mix2.py`, see EDIT_QC_DELIVER.md.
+The voice leads, AC's own sound sits underneath (ducked under speech). Music bed: use the user's music pool in `SUM_STYLE_GUIDE.md` ("Music pool").
+Loudness target −16 LUFS integrated, −1.5 dBTP. Done by `mix3.py`, see EDIT_QC_DELIVER.md.
