@@ -143,14 +143,14 @@ class Graph(S.Card):
             for q,txt,anc in r[2]:
                 d.line([(X(q),y),(X(q),y+s.PH)],fill=al(S.TEXT3,.55),width=2); b=y+s.PH+34; d.text((X(q),b),txt,font=S.font("ui",24),fill=al(S.TEXT2),anchor=anc+"s"); S.qa_add("text",d.textbbox((X(q),b),txt,font=S.font("ui",24),anchor=anc+"s"),cid,txt)
             k=QS<=r[1]; P=[(X(q),Y(v)) for q,v in zip(QS[k],QD[k])]
-            if len(P)>1: d.line(P,fill=al(S.ACCENT),width=6,joint="curve")
+            if len(P)>1: d.line(P,fill=al(S.MISTAKE),width=6,joint="curve")       # red: it is the loss of the pass with the mistake
             if P: px,py=P[-1]; d.ellipse((px-10,py-10,px+10,py+10),fill=al(S.TEXT1))
             for txt,yy in (("Chậm hơn",y+24),("Nhanh hơn",y+s.PH-6)): d.text((x,yy),txt,font=S.font("ui",24),fill=al(S.TEXT2),anchor="ls"); S.qa_add("text",d.textbbox((x,yy),txt,font=S.font("ui",24),anchor="ls"),cid,txt)
             S.qa_add("bar",(gx,y,gx+gw,y+s.PH),cid); S.qa_add("row",(x,y,x+w,y+hh),cid); y+=hh+S.GAP
         s.rows=R0
 QS=np.arange(A,Z+1,3.); QD=delta("slow",QS); GMAX=max(.12,float(np.abs(QD).max())*1.15)
-def graph(cv,t,a,upto,label="Chênh lệch với lượt nhanh nhất"):
-    """the slow pass against the best one, drawn up to lap distance `upto`"""
+def graph(cv,t,a,upto,label="Xe vào nhanh thua lượt nhanh nhất"):
+    """how much the slow pass loses to the best one, drawn up to lap distance `upto`. The label says WHOSE loss it is: the car in the picture may be the other one"""
     u,dy=S.enter(t,a); v=float(np.interp(upto,QS,QD))
     Graph(OW/2,CY,888,"m").text(label,28,500,S.TEXT2).figure(vn(v,2 if GMAX<.3 else 1),88,S.TEXT1,"giây",28).plot(upto,[(AP,"Apex","m"),(Z,"Cuối đoạn thẳng","r")]).draw(cv.im,u,dy)
 def dist(car,T): return float(norm(at(car,T,"s")))

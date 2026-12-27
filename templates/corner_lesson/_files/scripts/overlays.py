@@ -12,7 +12,7 @@ def o_rank(cv, cam, t, T): show(cv, t, when(1, "sớm") - .1, "Tới apex", vn(F
 def o_end_gap(cv, cam, t, T): show(cv, t, when(1, "chậm") - .1, "Cuối đoạn thẳng", vn(F["slow"]["d_end"], dec(F["slow"]["d_end"])), "giây", "chậm hơn lượt nhanh nhất")
 def o_title(cv, cam, t, T): boxed(cv, "title", ["VÀO CHẬM,", "RA NHANH"], t, when(2, "vào") - .05, 640, 130)
 def o_place(cv, cam, t, T): show(cv, t, C("c04") + .2, CORNER["track"] or "Khúc cua hôm nay", CORNER["name"], None, f"{N} lượt chạy qua", w=640)
-def o_mistake(cv, cam, t, T): head(cv, t, V[3], "LỖI", "Vào cua quá nhanh"); tag(cv, cam, slow, T, "Chiếc xe lúc đầu", dy=-150, a=fade(t, C("c05") + .3))
+def o_mistake(cv, cam, t, T): head(cv, t, V[3], "LỖI", "Vào cua quá nhanh"); point(cv, cam, at(slow, T) + [0, .6, 0], "Chiếc xe lúc đầu", dy=-30, a=fade(t, C("c05") + .3), dx=280)
 def start(role): return float(t_at(role, max(A + 2, CORNER["brake"] - 25)))     # where the drawn line behind a car begins
 def o_slow_map(cv, cam, t, T):
     """the mistake from above, braking to exit in one shot"""
@@ -20,7 +20,7 @@ def o_slow_map(cv, cam, t, T):
     k = when(3, "Vào") - .1; g = F["slow"]["gas"]; w = fade(t, k) if g and g > AP + 3 else 0
     stripe(cv, cam, TURN, "Bẻ lái", REF, seen("slow", TURN, T), 130); stripe(cv, cam, AP, "Apex", REF, seen("slow", AP, T) * (1 - (fade(t, k - .3) if g and g > AP + 3 else 0)), 130)      # gone before the next label comes
     if w:                                                            # the stretch where the car has to wait before the throttle
-        poly(cv, cam, driven("slow", AP, g), (255, 255, 255), w, 16); stripe(cv, cam, AP + (g - AP) / 2, "Chờ xe chậm lại", REF, w, 130, away=g + 25, width=.1); stripe(cv, cam, g, "Giờ mới lên ga", BAD, fade(t, when(3, "lên") - .1), 130, away=AP - 25)
+        poly(cv, cam, driven("slow", AP, g), (255, 255, 255), w, 16); stripe(cv, cam, AP + (g - AP) / 2, "Chờ xe chậm lại", REF, w, 130, away=g + 25, width=.1); stripe(cv, cam, g, "Giờ mới lên ga", BAD, fade(t, when(3, "rồi") - .1), 130, away=AP - 25)
     two(cv, t, when(3, "chạy") - .1, "Tốc độ lúc bẻ lái vào cua", ("Xe này", f"{F['slow']['v_turn']:.0f}", "km/h"), ("Lượt nhanh nhất", f"{F['best']['v_turn']:.0f}", "km/h", S.TEXT2))
 def o_right(cv, cam, t, T):
     """the fastest pass on the same camera: title first, then the marks as the car reaches them"""
@@ -31,7 +31,7 @@ def o_right(cv, cam, t, T):
     if g >= 2:
         stripe(cv, cam, F["best"]["gas"], "Lên ga ở đây", GOOD, seen("best", F["best"]["gas"], T), 130, away=F["slow"]["gas"]); stripe(cv, cam, F["slow"]["gas"], "Xe kia lên ga", BAD, min(fade(t, k), seen("best", F["best"]["gas"], T)), 130, away=F["best"]["gas"])
         show(cv, t, k, "Lên ga sớm hơn", f"{g:.0f}", "m", "so với lượt vào cua quá nhanh")
-def o_graph(cv, cam, t, T): graph(cv, t, C("c08") + .1, A + (Z - A) * min(1, max(0, (t - C("c08") - .3) / 2.2)))
+def o_graph(cv, cam, t, T): graph(cv, t, C("c08") + .1, A + (Z - A) * min(1, max(0, (t - C("c08") - .3) / 2.2))); point(cv, cam, at(best, T) + [0, .6, 0], "Lượt nhanh nhất", dy=-30, a=fade(t, C("c08") + .2), dx=280)
 def o_compare(cv, cam, t, T):
     """both cars in one picture (DUO in timeline.py), level before the braking point"""
     T2 = T - edit.DT["c09"]; g = float(delta("slow", max(A + 5, min(dist(best, T), dist(slow, T2))))) - float(delta("slow", mapview.LEVEL)); k = round(g, 1)      # + = the slow entry is ahead

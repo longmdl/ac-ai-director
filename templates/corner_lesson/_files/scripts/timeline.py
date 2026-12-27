@@ -20,7 +20,7 @@ SHOWS = dict(
     c05="section title 'the mistake: too fast in'; label on the car: 'the car from the beginning'",
     c06="red ring around the same car and a red line behind it; marks on the road at turn-in and apex; card with both cars' turn-in speeds; then the stretch where it waits, and a red mark where it gets on the throttle",
     c07="section title 'the right way: the fastest lap'; green ring and line; marks on the road: where it brakes, where it gets on the throttle (green) and where the other car did (red); card with the metres between them",
-    c08="graph that grows along the straight: the gap between the two cars at every point", c09="both cars in the same picture, side by side from the same start, red 'fast in' and green 'slow in', each with its line; live card: who leads and by how much",
+    c08="label on the car: fastest lap; red graph that grows along the straight: how much the 'too fast in' car loses to it", c09="both cars in the same picture, side by side from the same start, red 'fast in' and green 'slow in', each with its line; live card: who leads and by how much",
     c10="end card")
 PAUSE = {}                  # {section: seconds of picture with no voice after it}, e.g. {1: 3.0} for a spin; AC's own sound comes up there
 TITLE = (2, "vào")          # the big title lands on this word; the music drop lands here too
