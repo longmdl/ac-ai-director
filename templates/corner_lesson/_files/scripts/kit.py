@@ -1,11 +1,11 @@
-"""Drawing kit for overlays.py: cards, lime title boxes, labels that follow a car, marks painted on the road, driven lines, the gap graph.
+"""Drawing kit for overlays.py: cards, lime title boxes, labels that follow a car, marks painted on the road, driven lines, the delta bar, the gap graph.
 All looks come from sum_style (docs/SUM_STYLE_GUIDE.md); every card goes through its overlay QA."""
 import sys, json, os
 import numpy as np
 from PIL import Image, ImageDraw
 import acd, proj, edit, facts, mapview, line as L, sum_style as S
 from race import R, DT
-from facts import F, N, PASS, CORNER, IN, A, AP, Z, TURN, delta, t_at, norm, dbrake, dgas
+from facts import F, N, PASS, CORNER, IN, A, AP, Z, TURN, delta, gap, t_at, norm, dbrake, dgas
 from caps import CAPS, when
 from timeline import BOT
 OW,OH=1080,1920; H0=1600; TOP=40          # TOP: the capture markers sit in the top 40 px of a take
@@ -153,6 +153,11 @@ def graph(cv,t,a,upto,label="Xe vào nhanh thua lượt nhanh nhất"):
     """how much the slow pass loses to the best one, drawn up to lap distance `upto`. The label says WHOSE loss it is: the car in the picture may be the other one"""
     u,dy=S.enter(t,a); v=float(np.interp(upto,QS,QD))
     Graph(OW/2,CY,888,"m").text(label,28,500,S.TEXT2).figure(vn(v,2 if GMAX<.3 else 1),88,S.TEXT1,"giây",28).plot(upto,[(AP,"Apex","m"),(Z,"Cuối đoạn thẳng","r")]).draw(cv.im,u,dy)
+GAPMAX=facts.gap_scale()
+def delta_bar(cv,t,a,T,role,ref,label):
+    """the house delta graphic: the pass in the picture against a named reference pass, at the place on the track where the car is now.
+    Green to the right = ahead, red to the left = behind, the time difference beside it. label says what it is compared with"""
+    u,dy=S.enter(t,a); S.delta_bar(cv.im,gap(role,ref,min(Z-1,max(A,dist(PASS[role][0],T)))),label,u,dy,CY,scale=GAPMAX)
 def dist(car,T): return float(norm(at(car,T,"s")))
 def fade(t,a,d=.25): return S.ease_out((t-a)/d)
 def driven(role,s0=None,s1=None,lift=.05):

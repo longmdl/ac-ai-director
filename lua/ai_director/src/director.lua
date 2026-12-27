@@ -10,6 +10,8 @@ local paramsLib = require('src/params')
 local takes = require('src/takes')
 local fx = require('src/fx')
 local transition = require('src/transition')
+local presets = require('src/presets')
+local hold = require('src/hold')
 
 local SHOTS = {
   fpv_chase = require('src/shots/fpv_chase'),
@@ -21,6 +23,9 @@ local SHOTS = {
   tripod = require('src/shots/tripod'),
   keyframe_path = require('src/shots/keyframe_path'),
   take_playback = require('src/shots/take_playback'),
+  -- cameras that react to the drive
+  dynamic_chase = require('src/shots/dynamic_chase'),
+  driver_head = require('src/shots/driver_head'),
   -- F1 (2025) study (docs/F1_STUDY.md): two new cameras plus named presets built on the library
   swish_pan = require('src/shots/swish_pan'),
   pass_cam = require('src/shots/pass_cam'),
@@ -81,6 +86,7 @@ function M.state()
     available_shots = shotNames(),
     recording_take = takes.isRecording(),
     fx = fx.state(),
+    camera_hold = hold.active(),
     sim = simInfo(),
     run = run and { id = run.id, phase = replay.phase() } or nil,
     dump = dump and { f = dump.f, to = dump.to } or nil,
@@ -124,6 +130,7 @@ end
 
 function handlers.get_shot_defaults(params)
   local shotType = params and params.shot_type
+  if shotType == 'preset' then return presets.list() end
   local shot = SHOTS[shotType or '']
   if not shot then error('unknown shot_type: ' .. tostring(shotType)) end
   if shot.describe then return shot.describe(params) end
@@ -145,6 +152,7 @@ local function beginShot(shot, shotType, merged, blendIn)
   local ok, grabErr = rig.acquire(blendIn or 0.6)
   if not ok then error('could not grab camera: ' .. tostring(grabErr)) end
 
+  hold.clear()
   active = instance
   activeType, activeParams = shotType, merged
   lastShotError = nil
@@ -174,7 +182,8 @@ end
 
 function handlers.set_camera_shot(params)
   params = params or {}
-  return M.startShot(params.shot_type, params.params, params.blend_in, params.transition, params.transition_time)
+  local shotType, shotParams = presets.resolve(params)
+  return M.startShot(shotType, shotParams, params.blend_in, params.transition, params.transition_time)
 end
 
 function handlers.update_shot_params(params)
@@ -187,7 +196,31 @@ function handlers.update_shot_params(params)
   return active.status()
 end
 
+---Freeze the camera in the world or relative to a car while the shot runs on; hold = false eases back into it.
+function handlers.hold_camera(params)
+  if not active or not active.lastPose then error('no active shot') end
+  if params.hold == false then hold.stop(params.blend) else
+    hold.start(active.lastPoseHeld or active.lastPose, params.mode, params.car or (activeParams.car or -1) >= 0 and activeParams.car or ac.getSim().focusedCar)
+  end
+  return { hold = hold.active() }
+end
+
+-- ---- presets
+function handlers.list_presets() return presets.list() end
+function handlers.save_preset(params)
+  if params.shot_type == nil then
+    if not active then error('no active shot: give shot_type and params') end
+    return presets.save(params.name, activeType, activeParams, params.overwrite == true)
+  end
+  local shot = SHOTS[params.shot_type]
+  if not shot then error('unknown shot_type: ' .. tostring(params.shot_type)) end
+  local merged, err = shot.mergeParams(shot.defaults, params.params)
+  if not merged then error(err) end
+  return presets.save(params.name, params.shot_type, params.params or {}, params.overwrite == true)
+end
+
 function M.releaseCamera(blendOut)
+  hold.clear()
   active, activeType, activeParams = nil, nil, nil
   rig.release(blendOut or 0.6)
 end
@@ -307,12 +340,13 @@ function handlers.shot_run(params)
   local wantNames = params.names == true
   if ac.getSim().driverNamesShown ~= wantNames then ac.trySimKeyPressCommand('Driver Names') end
   if ac.getSim().idealLineShown then ac.trySimKeyPressCommand('Ideal Line') end
-  local sp = params.params or {}
+  local shotType, sp = presets.resolve(params)
+  sp = sp or {}
   sp.car = car
-  M.startShot(params.shot_type, sp, 0)
+  M.startShot(shotType, sp, 0)
   if active and active.setClock then active.setClock(function () return replay.time() - params.t0 end) end
   checks.reset(car)
-  run = { id = params.id, car = car, mounted = SHOTS[params.shot_type].mounted or (active and active.mounted) or false, timeline = {},
+  run = { id = params.id, car = car, mounted = SHOTS[shotType].mounted or (active and active.mounted) or false, timeline = {},
     marker = params.marker == true, still_path = params.still_path }
   M.marker = nil
   local done = function ()
@@ -435,7 +469,8 @@ function M.update(realDt)
         lastShotError = err
       else
         active.lastPose = pose
-        active.lastPoseFx = fx.apply(pose, simDt)
+        active.lastPoseHeld = hold.apply(pose, simDt)
+        active.lastPoseFx = fx.apply(active.lastPoseHeld, simDt)
         rig.apply(active.lastPoseFx)
         if run and replay.isDriving() then
           local k = replay.frameIndex()
@@ -452,7 +487,7 @@ function M.update(realDt)
             run.timeline[#run.timeline + 1] = { k, math.floor(replay.time() * 100000) / 100000, q.position.x, q.position.y, q.position.z,
               q.look.x, q.look.y, q.look.z, u.x, u.y, u.z, q.fov or 60 }
             -- live recording: gates already ran frame-locked over this window; per-frame checks cost ~200 ms here
-            if not run.live then checks.frame(replay.time(), pose.position, run.car, run.mounted) end
+            if not run.live then checks.frame(replay.time(), active.lastPoseHeld.position, run.car, run.mounted) end
           end
         end
       end

@@ -8,8 +8,8 @@ What `.\acd new` copies into a new project. How to use it: [docs/QUICK_START.md]
 | `docs/tts_text.txt`, `docs/captions.txt` | how it is spoken, how the captions are cut. Both are made from the script |
 | `scripts/plan.py` | the shots ([guide](../../docs/CAMERA_GUIDE.md)) |
 | `scripts/timeline.py` | which shot plays on which words, the two-car comparison (`DUO`), title, 15 s cut, thumbnail |
-| `scripts/overlays.py` | cards, labels, graph, driven lines, end card |
-| `project.ini` | replay, title, music |
+| `scripts/overlays.py` | cards, labels, delta bar, driven lines, end card |
+| `project.ini` | replay, title, music, look (filter while recording) |
 
 Everything else is the engine:
 

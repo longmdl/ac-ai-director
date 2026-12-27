@@ -1,7 +1,7 @@
 """What appears on screen: YOURS TO EDIT. One small function per clip; OV at the bottom says which function runs on which clip.
 Every function gets (cv, cam, t, T): the drawing layer, the camera, the time in the video, the time in the replay.
-Building blocks (kit.py): show() one figure card, two() two figures side by side, pill() one line, telemetry() speed + pedals, graph() gap over the
-corner, head() section title, boxed() big title, tag()/point() label with a pointer, mark() stripe on the road, lines() the driven lines, endcard().
+Building blocks (kit.py): show() one figure card, two() two figures side by side, pill() one line, telemetry() speed + pedals, delta_bar() live time
+difference to another pass (the default for any delta), graph() the gap over the whole corner, head() section title, boxed() big title, tag()/point() label with a pointer, mark() stripe on the road, lines() the driven lines, endcard().
 On the locked view from above (map_cam): trail() the driven line behind a car, ring() around it, mtag() its name, stripe() a mark on the road.
 Times: when(section, "word") = the moment that word is spoken, C("c05") = start of a clip, V[3] = start of section 3.
 Numbers come from facts.py (F, N, dbrake, dgas): never type a number the replay does not say. Never name a driver who makes a mistake."""
@@ -31,7 +31,7 @@ def o_right(cv, cam, t, T):
     if g >= 2:
         stripe(cv, cam, F["best"]["gas"], "Lên ga ở đây", GOOD, seen("best", F["best"]["gas"], T), 130, away=F["slow"]["gas"]); stripe(cv, cam, F["slow"]["gas"], "Xe kia lên ga", BAD, min(fade(t, k), seen("best", F["best"]["gas"], T)), 130, away=F["best"]["gas"])
         show(cv, t, k, "Lên ga sớm hơn", f"{g:.0f}", "m", "so với lượt vào cua quá nhanh")
-def o_graph(cv, cam, t, T): graph(cv, t, C("c08") + .1, A + (Z - A) * min(1, max(0, (t - C("c08") - .3) / 2.2))); point(cv, cam, at(best, T) + [0, .6, 0], "Lượt nhanh nhất", dy=-30, a=fade(t, C("c08") + .2), dx=280)
+def o_delta(cv, cam, t, T): delta_bar(cv, t, C("c08") + .1, T, "best", "slow", "So với xe vào cua quá nhanh"); point(cv, cam, at(best, T) + [0, .6, 0], "Lượt nhanh nhất", dy=-30, a=fade(t, C("c08") + .2), dx=280)
 def o_compare(cv, cam, t, T):
     """both cars in one picture (DUO in timeline.py), level before the braking point"""
     T2 = T - edit.DT["c09"]; g = float(delta("slow", max(A + 5, min(dist(best, T), dist(slow, T2))))) - float(delta("slow", mapview.LEVEL)); k = round(g, 1)      # + = the slow entry is ahead
@@ -41,4 +41,4 @@ def o_compare(cv, cam, t, T):
 CREDITS = ("Footage: Assetto Corsa replay",) + ((f"Track: {CORNER['track']}",) if CORNER["track"] else ())
 ENDCARD = when(5, "Nếu") - .1                     # None = no end card
 def o_end(cv, cam, t, T): endcard(cv, t, ENDCARD, CREDITS)
-OV = dict(c01=o_rank, c02=o_end_gap, c03=o_title, c04=o_place, c05=o_mistake, c06=o_slow_map, c07=o_right, c08=o_graph, c09=o_compare, c10=o_end)
+OV = dict(c01=o_rank, c02=o_end_gap, c03=o_title, c04=o_place, c05=o_mistake, c06=o_slow_map, c07=o_right, c08=o_delta, c09=o_compare, c10=o_end)

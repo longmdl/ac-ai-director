@@ -21,6 +21,9 @@ def path(car, keys):
     """a view of the place, not of one car: the check "is the car hidden" does not apply (scene=True). Key times count from LEADIN s before the take"""
     return dict(car=car, scene=True, above=True, shot_type="keyframe_path", params=dict(space="world", avoidOcclusion=False, keys=keys))
 def f1(car, preset, **p): return dict(car=car, shot_type="f1_study", params=dict(preset=preset, format="vertical", **p))
+def cam(car, preset, **p):
+    """a named camera of the AI Director app (docs/SHOTS.md, "Presets"), e.g. cam(b, "chase_low", fov=60)"""
+    return dict(car=car, shot_type="preset", params=dict(preset=preset, **p))
 CHASE = dict(offset=[0, 1.7, -6.2], aimOffset=[0, -.8, 4], fov=58, heading="travel", headingLag=.3)
 HIGH = dict(offset=[0, 9, -13], aimOffset=[0, 0, 7], fov=52, heading="yaw", headingLag=.5)
 SIDE = dict(offset=[7.6, 1.5, .3], aimOffset=[0, .1, 0], fov=54, heading="yaw", headingLag=.3)

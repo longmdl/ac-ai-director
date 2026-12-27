@@ -87,4 +87,7 @@ Full param reference and recipes: [SHOTS.md](SHOTS.md). Background: [DRONECAMPRO
 | `import_dronecampro` | `{slot: 0-9}` | loads DroneCamPro AutoMove slot as take `dcp_<slot>` |
 | `set_camera_fx` | `{shake?, shakeFrequency?, shakePosition?, punch?, punchDecay?}` | current fx |
 
+Added in v0.4: `list_presets`, `save_preset {name, shot_type?, params?, overwrite?}`, `hold_camera {hold, mode?, blend?}`; shot types `dynamic_chase`, `driver_head` and
+`preset` (`params.preset` = name), also inside `shot_run`.
+
 New `shot_type`s: `drone_follow`, `orbit`, `tripod`, `keyframe_path`, `take_playback`. All accept `car` and work inside `shot_run`.

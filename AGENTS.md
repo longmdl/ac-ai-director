@@ -16,6 +16,7 @@ Read first:
 - `docs/CAMERA_BRIDGE.md`, `docs/SHOTS.md`, `docs/PROTOCOL.md`, `docs/F1_STUDY.md`: camera API and shot library.
 - `docs/PIPELINE.md` and `docs/EDIT_QC_DELIVER.md`: the pipeline step by step, the QA gates, deliverables.
 - `docs/SUM_STYLE_GUIDE.md`: the house text style (measured values); required for every video.
+- `docs/NVSTUDIO.md`: optional filter and camera app by NightVenom. Its files are never in this repo; its camera controls and our own versions of them.
 - `docs/GRAPHICS_SETTINGS.md`: AC settings that make replay capture stutter-free.
 - `examples/turn1_survival/_files/docs/SCRIPT.md`: a full worked example (14 voice lines, 42 shots, replay moment per shot).
 

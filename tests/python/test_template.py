@@ -104,6 +104,10 @@ def test_setup_and_undo_on_a_made_up_pc(tmp_path):
     r = run("--undo"); assert not r.returncode, r.stdout + r.stderr
     assert (app / "old.lua").read_text() == "mine" and len(list(app.iterdir())) == 1 and not prof.exists() and (own / "basic.ini").read_text() == "keep"
 
+def test_delta_is_the_default_graphic():
+    o = open(os.path.join(T, "overlays.py"), encoding="utf8").read(); assert "c08=o_delta" in o and 'delta_bar(cv, t, C("c08")' in o
+    assert "delta bar" in open(os.path.join(T, "timeline.py"), encoding="utf8").read()
+
 def review_project(d, cuts):
     s = d / "_files" / "scripts"; s.mkdir(parents=True); (d / "_files" / "seg").mkdir()
     (s / "edit.py").write_text(f"SHOTS = {cuts!r}\nVO = {{1: 0.1, 2: 4.0}}\nRAW = {{k: 't_' + k for k, a, b in SHOTS}}\nPIECES = {{k: [(1.0, 1.0 + b - a)] for k, a, b in SHOTS}}\n")

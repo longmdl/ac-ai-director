@@ -21,6 +21,15 @@ def t_at(role, s):
 def val(role, s, key="v"):
     a, b, x, r = (_T.get(role) or _T.setdefault(role, track(role))); return float(np.interp(s, x, r[key][a:b]))
 def delta(role, s): s = np.asarray(s, float); return (t_at(role, s) - t_at(role, A)) - (t_at("best", s) - t_at("best", A))   # + = behind the best pass
+_G = {}
+def gap(role, ref, s):
+    """seconds of one pass to another at lap distance s, level at the start of the section, + = behind. Smooth and without lag: for the delta bar"""
+    import acd, sum_style as S
+    if (role, ref) not in _G: (a, b, x, _), (a2, b2, x2, _) = track(role), track(ref); _G[role, ref] = S.delta_curve(x, np.arange(a, b) * DT, x2, np.arange(a2, b2) * DT, A, Z - 1)
+    return _G[role, ref](s)
+def gap_scale():
+    """seconds at the end of the delta bar: one value for the whole video (0.5, 1 or 2), the smallest that holds the gap between the slow and the best pass"""
+    m = max(abs(gap("best", "slow", s)) for s in np.arange(A, Z - 1, 5.)); return next((x for x in (.5, 1., 2.) if m <= x), 2.)
 def first(role, key, lim, s0, s1, hold=.25):
     a, b, x, r = (_T.get(role) or _T.setdefault(role, track(role))); on = r[key][a:b] > lim; h = int(hold / DT)
     for k in np.nonzero((x >= s0) & (x <= s1))[0]:

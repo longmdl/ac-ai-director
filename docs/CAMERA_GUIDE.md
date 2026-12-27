@@ -48,6 +48,8 @@ These are the way to a clear lesson, not a limit: use another shot when it tells
 | The field | planted where most cars come by together | `pod(...)` at `busy(...)` |
 | Speed at the end of the straight | long lens, car coming | `end_cam(car)` |
 | End card | slow orbit from the front | `orbit(car, ...)` |
+| The feel of the drive (hook, accents) | chase that reacts to G and speed | `cam(car, "chase_low")`, `cam(car, "chase_swing")` |
+| What the driver sees | in the helmet, head turns into the corner | `cam(car, "driver_eyes")` |
 
 All shot types and their settings: [SHOTS.md](SHOTS.md). 19 cameras copied from the film *F1*: [F1_STUDY.md](F1_STUDY.md), `f1(car, "preset")`.
 

@@ -5,14 +5,15 @@
   acd session stop <project>                      releases the camera, closes what start opened, restores the OBS settings
 
 It changes two things in OBS's AI_Director profile while a session runs: the recording folder, and (with --audio-gain) the level of the game
-sound. Both are copied to <project>/_files/session.json first and put back by stop. Programs that were already open are left alone."""
+sound. Both are copied to <project>/_files/session.json first and put back by stop.
+With  look = <filter>  in project.ini it also switches Assetto Corsa's post-processing filter for the session, and back in the same way. Programs that were already open are left alone."""
 import argparse, ctypes, json, os, re, socket, subprocess, sys, time, urllib.request
 from ctypes import wintypes
 sys.stdout.reconfigure(encoding="utf8", errors="replace")
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(HOME, "pipeline"))
 a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("what", choices=("start", "status", "stop")); a.add_argument("project"); a.add_argument("--audio-gain", type=float, default=0); a.add_argument("--wait", type=int, default=240)
 o = a.parse_args(); F = os.path.abspath(os.path.join(o.project, "_files")); F = F if os.path.isdir(F) else os.path.abspath(o.project); os.chdir(F)
-import acd_core as C
+import acd_core as C, look as LOOK
 ST = "session.json"; BASE = "http://127.0.0.1:9787"; OBS = os.path.join(os.environ["APPDATA"], "obs-studio", "basic"); INI = os.path.join(OBS, "profiles", C.OBS_PROFILE, "basic.ini"); SCENE = os.path.join(OBS, "scenes", C.OBS_PROFILE + ".json")
 def pid(exe):
     r = subprocess.run(["tasklist", "/FO", "CSV", "/NH", "/FI", f"IMAGENAME eq {exe}"], capture_output=True, text=True, errors="replace").stdout; m = re.search(r'^"[^"]+","(\d+)"', r, re.M); return int(m[1]) if m else 0
@@ -49,6 +50,18 @@ def gone(exe, p, s):
         if pid(exe) != p: return True
         time.sleep(.5)
     return False
+def look_on(s):
+    """switch to the filter the project asks for; without it installed the recording simply uses the current one"""
+    w = C.project("look"); v = LOOK.video_ini(C.AC_DOCS); now = LOOK.current(v)
+    if not w or now is None or w.lower() == now.lower(): return
+    if not LOOK.installed(w, C.AC_ROOT, C.AC_DOCS): print(f"note: the filter {w} is not installed, recording with {now} (docs/NVSTUDIO.md)"); return
+    if pid("acs.exe"): print(f"note: Assetto Corsa is already open with {now}. Close it and start the session again to record with {w}"); return
+    s["look"] = [now, w]; save(s); LOOK.switch(v, w); print(f"look: {w} (your filter {now} comes back at stop)")
+def look_off(s):
+    if not s.get("look"): return
+    old, w = s["look"]; v = LOOK.video_ini(C.AC_DOCS); now = LOOK.current(v)
+    if now and now.lower() == w.lower(): LOOK.switch(v, old)
+    elif now != old: print(f"the filter was changed to {now} in the meantime: left as it is (it was {old} before the session)")
 def start():
     s = load()
     if s: sys.exit("a session is already noted in _files/session.json: run stop first")
@@ -60,6 +73,7 @@ def start():
     cm = C.cm_exe()
     if not pid("acs.exe") and not os.path.isfile(cm): sys.exit("Content Manager not found: set cm_exe in acd_config.ini")
     os.makedirs("obs", exist_ok=True); s = dict(rec_path=rec_path(), started=[]); save(s); rec_path(os.path.join(F, "obs").replace("\\", "/"))
+    look_on(s)
     if o.audio_gain: s["audio_gain"] = gain(o.audio_gain); save(s)
     if status() is None:
         env = dict(os.environ, PYTHONPATH=os.path.join(HOME, "python")); lg = open("bridge.log", "ab"); s["bridge"] = subprocess.Popen([sys.executable, "-m", "ai_director_bridge.server"], cwd=F, env=env, stdout=lg, stderr=lg, stdin=subprocess.DEVNULL, creationflags=0x08000000).pid; save(s); time.sleep(2)
@@ -95,6 +109,7 @@ def stop():
     if left: sys.exit(f"still open: {', '.join(left)}. Close it yourself, then run stop again (the OBS settings are put back then)")
     rec_path(s["rec_path"])
     if s.get("audio_gain") is not None: gain(s["audio_gain"])
-    os.remove(ST); print("closed, OBS settings put back")
+    look_off(s)
+    os.remove(ST); print("closed, settings put back")
 if o.what == "status": print(json.dumps(dict(session=load(), bridge=status() is not None, ac_connected=bool((status() or {}).get("connected")), obs=bool(pid("obs64.exe")), ac=bool(pid("acs.exe"))), indent=1))
 else: dict(start=start, stop=stop)[o.what]()

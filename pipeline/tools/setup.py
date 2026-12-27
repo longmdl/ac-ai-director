@@ -13,11 +13,13 @@ steps
   obs        OBS profile and scene collection "AI_Director" (your own profiles are not touched)
   fonts      Alexandria, Inter, Roboto for the current Windows user (open licence)
   premiere   SUM Bridge extension, so that the Premiere project is built without clicks
+  nvstudio   only when you name it:  acd setup nvstudio --zip "NVSTUDIO1.1.zip"   your own copy of NV Studio by NightVenom (docs/NVSTUDIO.md)
 Not installed by this: Assetto Corsa, Content Manager, CSP, OBS, ffmpeg, Premiere. acd doctor says what is missing."""
-import argparse, json, os, shutil, subprocess, sys, time
+import argparse, json, os, re, shutil, subprocess, sys, time
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(HOME, "pipeline")); import acd_core as C
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nvstudio as NV
 for f in (sys.stdout, sys.stderr): f.reconfigure(encoding="utf8", errors="replace")
-STEPS = ("packages", "voice", "config", "app", "obs", "fonts", "premiere"); BK = os.path.join(HOME, "setup_backup"); STATE = os.path.join(BK, "state.json")
+STEPS = ("packages", "voice", "config", "app", "obs", "fonts", "premiere"); EXTRA = ("nvstudio",); BK = os.path.join(HOME, "setup_backup"); STATE = os.path.join(BK, "state.json")
 AP = os.environ.get("APPDATA", ""); LAD = os.environ.get("LOCALAPPDATA", "")
 def state(): return json.load(open(STATE, encoding="utf8")) if os.path.exists(STATE) else {}
 def save(s): os.makedirs(BK, exist_ok=True); json.dump(s, open(STATE, "w", encoding="utf8"), ensure_ascii=False, indent=1)
@@ -32,7 +34,7 @@ def same(a, b):
     return True
 class Stop(Exception): pass
 class Setup:
-    def __init__(s, dry): s.dry = dry; s.st = state(); s.dir = os.path.join(BK, time.strftime("%Y%m%d_%H%M%S"))
+    def __init__(s, dry, zip=None): s.dry = dry; s.zip = zip; s.st = state(); d = os.path.join(BK, time.strftime("%Y%m%d_%H%M%S")); s.dir = next(p for p in (d + f"_{n}" * (n > 1) for n in range(1, 1000)) if not os.path.exists(p))      # never into an older backup
     def do(s, text): print(("  would " if s.dry else "  ") + text); return not s.dry
     def put(s, step, src, dst):
         """copy a file or folder over dst, keeping the old one in setup_backup; the first original is the one undo returns to"""
@@ -112,18 +114,52 @@ class Setup:
             if os.path.isdir(dst): old = os.path.join(s.dir, "premiere", "com.sum.prbridge"); shutil.copytree(dst, old); old = os.path.relpath(old, HOME)
             else: old = None
             s.ps(os.path.join(C.PREMIERE_PANEL, "install.ps1")); s.st.setdefault("premiere", dict(debug=was, files=[dict(dst=dst, old=old)])); save(s.st); print("  restart Premiere if it is open")
+    def nvstudio(s):
+        have = NV.installed(C.AC_ROOT)
+        if not s.zip:
+            if all(have.values()): print("  already installed"); return
+            raise Stop(f"download your own copy from {NV.SITE} , then:  acd setup nvstudio --zip \"path to the zip\"")
+        import zipfile
+        if not os.path.isfile(os.path.join(C.AC_ROOT, "acs.exe")): raise Stop(f"Assetto Corsa not found in {C.AC_ROOT}: set ac_root in acd_config.ini")
+        if not os.path.isfile(s.zip): raise Stop(f"not found: {s.zip}")
+        try:
+            with zipfile.ZipFile(s.zip) as z:
+                put, skip = NV.plan(z); new = []
+                if z.testzip(): raise Stop("the zip is damaged: download it again")
+                for i, r in put:
+                    p = os.path.join(C.AC_ROOT, *r.split("/")); b = z.read(i)
+                    if not (os.path.isfile(p) and os.path.getsize(p) == len(b) and open(p, "rb").read() == b): new.append((r, p, i))
+                print(f"  {len(put)} files of NV Studio, {len(put) - len(new)} of them in place already, {sum(os.path.isfile(p) for _, p, _ in new)} would replace a different version"); print(f"  left out (not needed): {len(skip)} files" + (", such as " + ", ".join(skip[:3]) if skip else ""))
+                if not new: print("  already installed, same version"); return
+                if running("acs.exe"): raise Stop("Assetto Corsa is running: close it first")
+                if not s.do(f"copy {len(new)} files into {C.AC_ROOT} (your current filter stays selected)"): return
+                L = s.st.setdefault("nvstudio", {}).setdefault("files", []); known = {x["dst"] for x in L}
+                for r, p, i in new:
+                    old = None
+                    if os.path.lexists(p): old = os.path.join(s.dir, "nvstudio", *r.split("/")); os.makedirs(os.path.dirname(old), exist_ok=True); shutil.copy2(p, old)
+                    if p not in known: L.append(dict(dst=p, old=old and os.path.relpath(old, HOME))); save(s.st)          # noted before it is written, so undo works after an interruption
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "wb") as f: f.write(z.read(i))
+        except zipfile.BadZipFile: raise Stop("this is not a zip file, or it is damaged")
+        except NV.Bad as e: raise Stop(str(e))
+        except PermissionError: raise Stop("Windows refused to write there. Open the terminal with 'Run as administrator' and run the command again (or --undo nvstudio)")
+        if not os.path.isdir(os.path.join(C.AC_ROOT, "extension", "config-ext", "Pure LCS")): print("  note: the filter needs Pure (LCS version) by Peter Boese, which is not installed here")
+        print(f"  use it for a video:  look = {NV.FILTER}  in _files\\project.ini")
     # ---- undo
     def undo(s, step):
         r = s.st.get(step)
         if not r: print("  setup changed nothing here" + (" (delete the folder .venv or .venv-voice by hand if you want)" if step in ("packages", "voice") else "")); return
-        if step == "app" and running("acs.exe"): raise Stop("close Assetto Corsa first")
+        if step in ("app", "nvstudio") and running("acs.exe"): raise Stop("close Assetto Corsa first")
         if step == "obs" and running("obs64.exe"): raise Stop("close OBS first")
         if step == "premiere" and running("Adobe Premiere Pro.exe"): raise Stop("close Premiere first")
-        if not s.do("put back " + ", ".join(x["dst"] for x in r["files"]) if r.get("files") else "remove the fonts that setup installed"): return
+        if not s.do("put back " + (", ".join(x["dst"] for x in r["files"]) if len(r["files"]) < 5 else f"{len(r['files'])} files in {C.AC_ROOT}") if r.get("files") else "remove the fonts that setup installed"): return
         for x in r.get("files", []):
             if os.path.isdir(x["dst"]): shutil.rmtree(x["dst"])
             elif os.path.lexists(x["dst"]): os.remove(x["dst"])
             if x["old"]: o = os.path.join(HOME, x["old"]); shutil.copytree(o, x["dst"]) if os.path.isdir(o) else shutil.copy2(o, x["dst"])
+        if step == "nvstudio":                     # folders that are empty now were made by setup
+            for d in sorted({os.path.dirname(x["dst"]) for x in r["files"]}, key=len, reverse=True):
+                while re.search(r"nvphoto|nvcam", os.path.relpath(d, C.AC_ROOT), re.I) and os.path.isdir(d) and not os.listdir(d): os.rmdir(d); d = os.path.dirname(d)
         if r.get("installed"): s.ps(os.path.join(C.PREMIERE_PANEL, "install_fonts.ps1"), "-Uninstall")
         if r.get("debug") is not None:
             import winreg
@@ -133,10 +169,11 @@ class Setup:
                 except OSError: pass
         del s.st[step]; save(s.st)
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("steps", nargs="*", metavar="step"); a.add_argument("--dry-run", action="store_true"); a.add_argument("--undo", action="store_true"); o = a.parse_args()
-    bad = [x for x in o.steps if x not in STEPS]
-    if bad: sys.exit(f"unknown step {bad[0]}: {', '.join(STEPS)}")
-    S = Setup(o.dry_run); fail = []
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("steps", nargs="*", metavar="step"); a.add_argument("--dry-run", action="store_true"); a.add_argument("--undo", action="store_true"); a.add_argument("--zip", help="your NV Studio zip (step nvstudio)"); o = a.parse_args()
+    if o.zip and not o.steps: o.steps = ["nvstudio"]
+    bad = [x for x in o.steps if x not in STEPS + EXTRA]
+    if bad: sys.exit(f"unknown step {bad[0]}: {', '.join(STEPS + EXTRA)}")
+    S = Setup(o.dry_run, o.zip); fail = []
     for k in (o.steps or STEPS)[::-1] if o.undo else (o.steps or STEPS):
         print(f"[{k}]", flush=True)
         try: S.undo(k) if o.undo else getattr(S, k)()

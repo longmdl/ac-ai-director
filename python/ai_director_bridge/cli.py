@@ -113,6 +113,13 @@ def main() -> None:
     focus.add_argument("--transition", choices=["cut", "dip_black", "dip_white"], default="cut")
     raw = sub.add_parser("raw", help='send a raw {"cmd":..., "params":...} JSON object')
     raw.add_argument("json")
+    sub.add_parser("presets", help="list the camera presets; use one with: shot preset preset=<name> key=value ...")
+    save = sub.add_parser("save-preset", help="save the running shot as a preset")
+    save.add_argument("name")
+    save.add_argument("--overwrite", action="store_true")
+    hold = sub.add_parser("hold", help="freeze the camera (world: stays where it is, car: stays on the car, off: ease back)")
+    hold.add_argument("mode", choices=["world", "car", "off"])
+    hold.add_argument("--blend", type=float, default=1.0)
     a = p.parse_args()
 
     if a.action == "ping":
@@ -143,6 +150,12 @@ def main() -> None:
         res = call(a.port, "set_camera_fx", _kv(a.params))
     elif a.action == "focus":
         res = call(a.port, "focus", {"car": a.car, "transition": a.transition})
+    elif a.action == "presets":
+        res = call(a.port, "list_presets")
+    elif a.action == "save-preset":
+        res = call(a.port, "save_preset", {"name": a.name, "overwrite": a.overwrite})
+    elif a.action == "hold":
+        res = call(a.port, "hold_camera", {"hold": False, "blend": a.blend} if a.mode == "off" else {"hold": True, "mode": a.mode})
     elif a.action == "release":
         res = call(a.port, "release_camera", {"blend_out": a.blend})
     else:

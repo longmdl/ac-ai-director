@@ -268,6 +268,9 @@ GAP = 16                         # the one gap between stacked elements inside e
 BRAKE = (226, 76, 64)            # telemetry: brake = red (toned to the graphite palette)
 THROTTLE = (72, 196, 110)        # telemetry: throttle / gas = green
 BAR_H = 8
+GAIN, LOSS = THROTTLE, BRAKE     # delta bar: ahead of the reference = green, behind = red
+DELTA_SCALE = 0.5                # seconds at a full half of the delta bar; the same in every shot, so bars can be compared
+DELTA_H, DELTA_NUM = 28, 56      # bar height, size of the time difference beside it
 QA = []                          # [(kind, box, card_id, text)] for the current frame
 _cid = [0]
 
@@ -292,6 +295,7 @@ class Stack:
     def text(s, t, size=28, weight=400, color=TEXT2): s.rows.append(("text", t, size, weight, color)); return s
     def figure(s, t, size=88, color=TEXT1, unit=None, usize=28): s.rows.append(("fig", t, size, color, unit, usize)); return s
     def bar(s, frac, color, track=True): s.rows.append(("bar", max(0.0, min(1.0, frac)), color, track)); return s
+    def delta(s, v, scale=None): s.rows.append(("delta", float(v), scale or DELTA_SCALE)); return s
     def rule(s): s.rows.append(("rule",)); return s
     def cols(s, *stacks): s.rows.append(("cols", stacks)); return s
 
@@ -309,6 +313,7 @@ class Stack:
             f, asc, desc = _metrics(r[2], 600, r[1]); return asc + desc
         if k == "bar": return BAR_H
         if k == "rule": return 1
+        if k == "delta": return max(DELTA_H, _metrics(DELTA_NUM, 600, "0")[1])
         cw = (w - GAP * (len(r[1]) - 1)) / len(r[1]); return max(st.height(cw) for st in r[1])
 
     def height(s, w):
@@ -336,6 +341,16 @@ class Stack:
                 if r[3]: d.rounded_rectangle((x, y, x + w, y + BAR_H), BAR_H // 2, fill=(255, 255, 255, int(26 * alpha)))
                 if r[1] > .005: d.rounded_rectangle((x, y, x + max(BAR_H, w * r[1]), y + BAR_H), BAR_H // 2, fill=_a(r[2], alpha))
                 qa_add("bar", (x, y, x + w, y + BAR_H), cid)
+            elif k == "delta":   # zero in the middle; ahead of the reference = green to the right, behind = red to the left; number in a fixed column
+                txt, col = delta_text(r[1]); f, asc, desc = _metrics(DELTA_NUM, 600, "0"); nw = tnum(Image.new("RGBA", (1, 1)), (0, 0), "−0,00", DELTA_NUM)
+                bw = int(w - nw - 2 * GAP); by = round(y + (h - DELTA_H) / 2); q = 4; t = Image.new("RGBA", (bw * q, DELTA_H * q), (0, 0, 0, 0)); g = ImageDraw.Draw(t); mid = bw * q / 2
+                n = max(-1.0, min(1.0, -r[1] / r[2])) * mid
+                if col is not TEXT1: g.rectangle((min(mid, mid + n), 0, max(mid, mid + n), DELTA_H * q), fill=col + (255,))
+                m = Image.new("L", t.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, bw * q - 1, DELTA_H * q - 1), R_IN * q, fill=255)
+                base = Image.new("RGBA", t.size, (0, 0, 0, 0)); base.paste((255, 255, 255, 26), (0, 0), m); fl = Image.new("RGBA", t.size, (0, 0, 0, 0)); fl.paste(t, (0, 0), m); base.alpha_composite(fl)
+                base = base.resize((bw, DELTA_H), Image.BOX); base.putalpha(base.getchannel("A").point(lambda z: int(z * alpha))); img.alpha_composite(base, (int(x), by))
+                c = int(x + bw / 2); d.rectangle((c - 1, by - 4, c + 1, by + DELTA_H + 3), fill=_a(TEXT1, alpha)); qa_add("bar", (x, by, x + bw, by + DELTA_H), cid)
+                tw = tnum(img, (x + w, y + (h + asc) / 2), txt, DELTA_NUM, 600, col, alpha, "rs"); qa_add("text", (x + w - tw, y + (h - asc) / 2, x + w, y + (h + asc) / 2), cid, txt)
             elif k == "rule":  # hairline divider
                 d.line([(x, y), (x + w, y)], fill=(255, 255, 255, int(26 * alpha)), width=1); qa_add("bar", (x, y, x + w, y + 1), cid)
             else:
@@ -409,6 +424,25 @@ def statcard(img, x, y, w, label, figure, change=None, alpha=1.0, dy=0, fig_colo
     if change: c.text(change, 28, 400, change_color)
     if bar is not None: c.bar(bar, bar_color or ACCENT)
     return c.draw(img, alpha, dy)
+
+
+def delta_text(v):
+    """('−0,32', green) = ahead of the reference, ('+0,32', red) = behind, ('0,00', white) = level"""
+    v = round(float(v), 2); return ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.2f}".replace(".", ","), LOSS if v > 0 else GAIN if v < 0 else TEXT1
+
+
+def delta_bar(img, v, ref, alpha=1.0, dy=0, y=230, w=760, scale=None):
+    """the house delta graphic (iRacing style). v = seconds to the reference pass at the same place on the track, minus = ahead. ref = what it is compared with"""
+    return Card(W / 2, y, w, "m").text(ref, 28, 500, TEXT2).delta(v, scale).draw(img, alpha, dy)
+
+
+def delta_curve(s, t, s_ref, t_ref, start, end, smooth=24):
+    """time difference of one pass to a reference pass along the track, 0 at `start`. s = lap distance (rising), t = seconds, from the replay.
+    Smoothed over `smooth` metres to both sides of each point, so it has no lag. -> function(distance) -> seconds, + = behind"""
+    import numpy as np
+    q = np.arange(start, end + 1.0); d = np.interp(q, s, t) - np.interp(q, s_ref, t_ref); d -= d[0]; n = int(min(smooth, len(q) // 4))
+    if n > 1: k = np.hanning(2 * n + 3)[1:-1]; k /= k.sum(); d = np.convolve(np.r_[2 * d[0] - d[n:0:-1], d, 2 * d[-1] - d[-2:-n - 2:-1]], k, "valid"); d -= d[0]
+    return lambda x: float(np.interp(x, q, d))
 
 
 def arrow_label(img, x, y, text, alpha=1.0, size=30):
