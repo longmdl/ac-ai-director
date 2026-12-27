@@ -14,10 +14,12 @@ sim.replayFrameMs, sim.replayFrames, sim.replayCurrentFrame = 1000 / 30, 30 * 60
 function ac.setReplayPosition(frame, ms) setPos[#setPos + 1] = frame + ms / sim.replayFrameMs; sim.replayCurrentFrame = frame end
 local focused = {}
 function ac.focusCar(i) focused[#focused + 1] = i; sim.focusedCar = i end
-function ac.getFolder() return '/tmp/ai_director_test_state' end
+-- Windows has no /tmp: use its temp folder and really make the takes folder there
+local WIN = package.config:sub(1, 1) == '\\'
+function ac.getFolder() return (WIN and os.getenv('TEMP') or '/tmp') .. '/ai_director_test_state' end
 ac.FolderID = { ExtCfgState = 1 }
-io.dirExists = function () return true end
-io.createDir = function () end
+io.dirExists = function () return not WIN end
+io.createDir = function (d) if WIN then os.execute('mkdir "' .. d:gsub('/', '\\') .. '" 2>nul') end end
 function vec2(x, y) return { x = x, y = y } end
 
 dofile('./lua/ai_director/ai_director.lua')
