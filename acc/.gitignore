@@ -1,0 +1,8 @@
+# made on this PC: loader, logs, takes, backups of your game settings
+/vendor/
+/ipc/
+/logs/
+/takes/
+/obs/
+/backup/
+/ue4ss_mods/shared/accdir/root.lua

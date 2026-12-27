@@ -35,11 +35,3 @@ Adobe Premiere Pro Auto-Save/
 *.prproj.lock
 # AC config can hold an online server password
 race.ini
-# ACC: made on this PC (loader, logs, takes, backups of your game settings)
-acc/vendor/
-acc/ipc/
-acc/logs/
-acc/takes/
-acc/obs/
-acc/backup/
-acc/ue4ss_mods/shared/accdir/root.lua
