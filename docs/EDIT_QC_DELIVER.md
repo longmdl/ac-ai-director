@@ -1,6 +1,6 @@
 # Edit, QC, deliver, clean up
 
-All text styling comes from `sum_style` and [../SUM_STYLE_GUIDE.md](../SUM_STYLE_GUIDE.md). Read the guide fully before
+All text styling comes from `sum_style` and [SUM_STYLE_GUIDE.md](SUM_STYLE_GUIDE.md). Read the guide fully before
 editing. The scripts named here are in `turn1_survival\`; copy and adapt them.
 
 ## The house style in one screen
