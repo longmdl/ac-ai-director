@@ -2,7 +2,7 @@
 
 ## 1. Install the camera app with Content Manager
 
-1. Download **`ai_director_v0.3.1.zip`** from [`dist/`](../dist/ai_director_v0.3.1.zip) (open it on GitHub and click the download button).
+1. Download **`ai_director_v0.4.0.zip`** from [`dist/`](../dist/ai_director_v0.4.0.zip) (open it on GitHub and click the download button).
 2. Open Content Manager and **drag the zip onto its window**. An install banner appears at the top; click **Install**. CM copies it to `<AC root>\apps\lua\ai_director\`.
    - No drag and drop? Unzip it and copy the `apps` folder into your AC root (`C:\Program Files (x86)\Steam\steamapps\common\assettocorsa`), merging folders.
 3. Start any session in AC, or open a replay (replays are where this shines).
@@ -63,6 +63,8 @@ Response: `{"ok": true, "data": {...}, "error": null}`. `GET /status` shows whet
 | `update_shot_params {params}` | live-tweak the running shot |
 | `focus {car, transition?}` | switch the focused car |
 | `record_take`, `stop_take`, `list_takes`, `import_dronecampro {slot}` | record and reuse camera moves |
+| `list_presets`, `save_preset {name}` | named cameras; start one with `shot_type = preset`, `params = {preset: name}` |
+| `hold_camera {hold, mode?}` | freeze the camera in the world or on the car, ease back later |
 | `set_camera_fx {shake?, punch?, ...}` | handheld shake and punch-ins |
 | `replay_drive`, `shot_run` | scripted replay speed and timed shot sequences |
 | `release_camera {blend_out?}` | hand the camera back to AC |

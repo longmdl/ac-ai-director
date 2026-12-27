@@ -64,10 +64,12 @@ cd ac-ai-director
 `.\acd setup --dry-run` shows what would change and `.\acd setup --undo` puts it back. Paths are found by themselves and written to `acd_config.ini`,
 where you can correct them. What setup does not do for you, and how to do its steps by hand:
 
-- [ ] **Camera app by hand.** Drag `dist/ai_director_v0.3.1.zip` onto the Content Manager window and click **Install**. Undo: delete
+- [ ] **Camera app by hand.** Drag `dist/ai_director_v0.4.0.zip` onto the Content Manager window and click **Install**. Undo: delete
   `<AC root>\apps\lua\ai_director`. Details: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
 - [ ] **Voice key.** `FISH_KEY` and `FISH_VOICE` in the git-ignored `.env`. A private voice only works with a key of the account that owns it, and
   nobody's voice should be cloned without their consent. Or record your own voice.
+- [ ] **NV Studio look (optional).** The filter and app by [NightVenom](https://www.patreon.com/NightVenom) are not in this repo: download your own copy, then
+  `.\acd setup nvstudio --zip "<your zip>"`. How to use it, and our own versions of its cameras: [docs/NVSTUDIO.md](docs/NVSTUDIO.md).
 - [ ] **AC graphics for smooth replays.** Apply [docs/GRAPHICS_SETTINGS.md](docs/GRAPHICS_SETTINGS.md): 60 fps cap,
   reflections 1 face per frame, mirrors every other frame. Back up your `Documents\Assetto Corsa\cfg` first.
 - [ ] **HUD apps off while recording.** Close broadcast HUD apps (for example CMRT Broadcast HUD) on the replay desktop:
@@ -87,7 +89,7 @@ where you can correct them. What setup does not do for you, and how to do its st
 ## 3. Make your first video
 
 New videos start from the **corner lesson template** ([templates/corner_lesson](templates/corner_lesson)), the channel's current style: it finds the lesson in
-your replay, drafts the script with the real numbers, plans the cameras and builds the cards, gap graph and captions. The steps, for an agent and by hand:
+your replay, drafts the script with the real numbers, plans the cameras and builds the cards, the delta bar and captions. The steps, for an agent and by hand:
 [docs/QUICK_START.md](docs/QUICK_START.md). Guides: [script](docs/SCRIPT_GUIDE.md), [cameras](docs/CAMERA_GUIDE.md), [style](docs/SUM_STYLE_GUIDE.md),
 [music](docs/MUSIC.md). For a video about several incidents in a race, start from the older worked example with `--template turn1_survival`; the walk-through
 below describes that way of working.

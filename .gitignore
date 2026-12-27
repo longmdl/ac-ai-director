@@ -35,3 +35,8 @@ Adobe Premiere Pro Auto-Save/
 *.prproj.lock
 # AC config can hold an online server password
 race.ini
+# NV Studio belongs to its author: every user installs their own copy (docs/NVSTUDIO.md)
+*NVSTUDIO*.zip
+NVPhotoStudio/
+NVPHOTOREALISM*
+NVcam/

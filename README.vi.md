@@ -64,10 +64,12 @@ cd ac-ai-director
 `.\acd setup --dry-run` cho xem trước, `.\acd setup --undo` trả lại như cũ. Đường dẫn được tự tìm và ghi vào `acd_config.ini`, sai chỗ nào thì sửa ở đó. Những
 việc setup không làm thay bạn, và cách làm tay từng bước:
 
-- [ ] **App camera (làm tay).** Kéo `dist/ai_director_v0.3.1.zip` thả vào cửa sổ Content Manager rồi bấm **Install**. Gỡ: xoá thư mục
+- [ ] **App camera (làm tay).** Kéo `dist/ai_director_v0.4.0.zip` thả vào cửa sổ Content Manager rồi bấm **Install**. Gỡ: xoá thư mục
   `<AC root>\apps\lua\ai_director`. Chi tiết: [docs/CAMERA_DIRECTOR.md](docs/CAMERA_DIRECTOR.md).
 - [ ] **Key giọng đọc.** `FISH_KEY` và `FISH_VOICE` nằm trong file `.env` (git bỏ qua file này). Giọng riêng chỉ chạy với key của tài khoản sở hữu giọng đó,
   và không clone giọng của ai khi họ chưa đồng ý. Bạn cũng có thể tự thu giọng.
+- [ ] **Look NV Studio (không bắt buộc).** Filter và app của [NightVenom](https://www.patreon.com/NightVenom) không nằm trong repo này: bạn tự tải bản của mình, rồi chạy
+  `.\acd setup nvstudio --zip "<file zip của bạn>"`. Cách dùng, và các camera tương tự do repo tự viết: [docs/NVSTUDIO.md](docs/NVSTUDIO.md).
 - [ ] **Graphics của AC để replay mượt.** Làm theo [docs/GRAPHICS_SETTINGS.md](docs/GRAPHICS_SETTINGS.md): khoá 60 fps,
   reflection cập nhật 1 mặt mỗi frame, gương vẽ cách 1 frame. Nhớ backup thư mục `Documents\Assetto Corsa\cfg` trước.
 - [ ] **Tắt app HUD khi quay.** Đóng các app HUD kiểu broadcast (ví dụ CMRT Broadcast HUD) trên desktop của replay: chúng có

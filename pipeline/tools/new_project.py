@@ -43,6 +43,8 @@ language = vi
 ; music = music/track.wav  (your own file; empty = no music, see docs/MUSIC.md), music_drop = second in the track where its beat drops: it lands on the title
 music =
 music_drop = 0
+; post-processing filter for the recording, e.g. NVPHOTOREALISM (docs/NVSTUDIO.md). Empty = the filter you use now. It is put back after the session
+look =
 acd_home = {HOME}
 """)
     print(f"created {root}\ntrack {track} / {layout or '(no layout)'}"); r = os.path.relpath(root)

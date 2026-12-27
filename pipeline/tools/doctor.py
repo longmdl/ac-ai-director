@@ -32,6 +32,10 @@ if ac:
     else: ok("CSP", v + (" (tested version)" if v == "0.3.2-preview76" else " (tested with 0.3.2-preview76)"))
     a = ini(os.path.join(C.AC_ROOT, "apps", "lua", "ai_director", "manifest.ini"), "ABOUT", "VERSION"); w = ini(os.path.join(HOME, "lua", "ai_director", "manifest.ini"), "ABOUT", "VERSION")
     miss("AI Director camera app", "run  acd setup app") if not a else ok("AI Director camera app", a) if a == w else warn("AI Director camera app", f"version {a} is installed, this checkout has {w}: run  acd setup app")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nvstudio as NV; h = NV.installed(C.AC_ROOT)
+    if all(h.values()): ok("NV Studio (optional)", f"app, camera and filter {NV.FILTER}")
+    elif any(h.values()): warn("NV Studio (optional)", "only partly installed, missing: " + ", ".join(k for k, v in h.items() if not v) + " (docs/NVSTUDIO.md)")
+    else: ok("NV Studio (optional)", "not installed, nothing needs it. docs/NVSTUDIO.md says how to add your own copy")
 cm = C.cm_exe(); ok("Content Manager", cm) if os.path.isfile(cm or "") else miss("Content Manager", "not found. Get it from acstuff.club, start it once, or set cm_exe in acd_config.ini")
 if not os.path.isdir(C.AC_DOCS): miss("Documents\\Assetto Corsa", f"{C.AC_DOCS} not found: start the game once, or set ac_docs")
 else:

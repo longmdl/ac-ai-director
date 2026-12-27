@@ -175,6 +175,7 @@ Set by the user for v3. Captions and the big titles keep the brand spec above. E
 | Accent | one accent, the brand yellow `#D1DD29`, used rarely: the key figure or progress of a stat card, a positive change. Never for labels. |
 | Stat card | label (secondary 28/500) + big figure (primary or accent, 600) + change line that says what it compares to ("+3 so với xuất phát (P10)", "−41 km/h so với vòng bay") |
 | Radii | cards 14, inner elements / labels 8 (nested) |
+| **Delta** | the default for any time difference (from 27 Dec 2026): the iRacing-style bar, `S.delta_bar`. Zero in the middle. **Ahead of the reference = green, to the right, `−0,32`. Behind = red, to the left, `+0,32`.** Two decimals. The label above says what it is compared with ("So với lượt nhanh nhất"). A full half is 0.5 s; if a video needs more, 1 or 2 s for the whole video (`facts.gap_scale()`), never per shot. Values from the replay at the same place on the track, through `S.delta_curve` (smooth, no lag). Not a stopwatch count, not a graph, unless the shape of the gap is the point. |
 | Arrow labels | one style for every car label: off-white Inter Medium 30 on a graphite box (radius 8, hairline). The pointer line and dot carry the meaning: off-white = good example, red `#E8483C` = mistake (lines only, never text). |
 | Motion | quiet: fade + 8 px rise, ease-out cubic, 180 ms, the same curve everywhere (`S.enter`). |
 | End card | blurred and dimmed last shot, logo, flat social icons without shadows, credits in Inter 400 secondary (no italics); the caption stays in the lower third |

@@ -1,4 +1,4 @@
-# Shot library (v0.3)
+# Shot library (v0.4)
 
 Every shot is started with `set_camera_shot {shot_type, params, blend_in?, transition?, transition_time?}` and
 live-tweaked with `update_shot_params {params}`. `get_shot_defaults {shot_type}` returns every param with its
@@ -88,6 +88,48 @@ From studying *F1* (2025). `f1_study {preset, car, mirror, format}` is the one t
   `[right, up, forward]` in car sizes (1 = edge of the body, roof, nose), so it fits any car. `clearBody` keeps it out of the bodywork.
 - `pass_cam`: planted `lead` m ahead along the track, `side` m from the racing line or the track edge.
   `pass` = `whip` (whip round as the car goes by), `hold` (never moves) or `track`. `moveRate` flies it against the traffic.
+
+## `dynamic_chase` (v0.4): a chase that reacts to the drive
+
+Hangs behind the car and trails it through corners, drops back and widens the lens with speed, closes in under braking, leans a little. In a slide it can line up with the
+direction of travel. Parked cars can get a slow orbit. G is worked out from the car's speed through a spring, so nothing trembles. Handheld shake is not part of it.
+
+| param | default | meaning |
+|---|---|---|
+| `distance`, `height`, `side`, `angle` | 5, 1.5, 0, 0 | place at standstill (m), lens tilt (deg) |
+| `aimAhead`, `aimHeight` | 3, 0.3 | m, the point the lens looks at |
+| `fov`, `maxFov`, `fullSpeed` | 50, 62, 280 | lens at standstill and at `fullSpeed` km/h |
+| `speedBack`, `speedUp` | 1.5, 0 | m further back / higher at `fullSpeed` |
+| `gSide`, `gFront`, `gUp`, `maxG`, `gSmoothing` | 0.15, 0.25, 0, 3, 0.45 | m per G: outside of the corner, closer under braking, over crests |
+| `rollPerG` | 0.8 | deg lean per side G, 0 = level |
+| `headingLag` | 0.35 | s the camera trails the nose: more = more of the car's side in corners |
+| `slideFollow`, `slideStart`, `slideFull` | 0.7, 8, 30 | drift handling: share, and the slip angles (deg) where it starts and is complete |
+| `bounce`, `heightSmoothing`, `maxVertical` | 0.15, 0.4, 0.35 | share of bumps, height smoothing (s), limit to the car's height (m) |
+| `idleAfter`, `idleSpeed`, `idleRate`, `idleBlend`, `idleFov` | 0, 3, 8, 1.5, 38 | slow orbit after that many s of standing still (0 = never) |
+
+## `driver_head` (v0.4): the driver's eyes
+
+Sits where the car puts the driver's head. The head turns into the corner (`lookIntoCorner`, `maxLook`), leans and dives with G (`leanPerG`, `divePerG`, `nodPerG`,
+`tiltPerG`, `maxMove`) and keeps the horizon steadier than the car (`horizon`). `pan` = 180 looks back. `eyes_found = false` in the status: the car gives no eye position.
+
+## Presets (v0.4)
+
+`list_presets` shows all. Use one with `set_camera_shot {shot_type: "preset", params: {preset: "chase_low", fov: 60}}` (extra params win), in `shot_run` the same way, in `plan.py`
+with `cam(car, "chase_low", fov=60)`. `save_preset {name, shot_type?, params?, overwrite?}` keeps your own (without a shot type: the running shot).
+
+| preset | what it is for |
+|---|---|
+| `chase_classic`, `chase_low`, `chase_swing`, `chase_drift` | calm chase, speed, the car's side in corners, slides |
+| `chase_lesson` | high, steady, no G reaction: for teaching |
+| `driver_eyes`, `driver_eyes_still` | in the helmet, with or without head movement |
+| `hero_orbit`, `parked_orbit`, `look_around` | slow orbit, orbit when parked, a camera on the car that turns all the way round |
+| `push_in`, `pull_out`, `crane_up`, `slide_past` | motion shots |
+| `wheel_focus` | front wheel sharp, background soft (depth of field needs YEBIS or a filter that has it) |
+
+## `hold_camera` (v0.4)
+
+`{hold: true, mode: "world"}` freezes the camera where it is and lets the car drive off; `mode: "car"` keeps its place on the car. `{hold: false, blend: 1}` eases back.
+A new shot ends the hold.
 
 ## Takes: record a move once, reuse it on any car
 
