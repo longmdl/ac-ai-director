@@ -3,16 +3,16 @@
   python scripts/comp.py qa           overlay QA on every frame (mandatory)"""
 import sys, json, os, subprocess
 import numpy as np
-from PIL import Image, ImageDraw
-import acd, kit, edit, fx, enc
+from PIL import Image, ImageDraw, ImageFilter
+import acd, kit, edit, fx, enc, proj, mapview
 from kit import OW,OH,TOP,Cv,Cam,LT,BX,TNOW,LIVE,LIVE_TEXT,geom,caption
 import overlays
 from caps import CAPS
 S=kit.S; OV=overlays.OV
 LASTCLIP=edit.SHOTS[-1][0]; ENDCARD=overlays.ENDCARD
 LUTC=[int(255*min(1,max(0,((i/255)**1.12-.5)*1.06+.49))) for i in range(256)]*3
-def reader(i,ss=0):
-    p=subprocess.Popen(["ffmpeg","-v","error","-ss",str(ss),"-i",f"raw/{edit.RAW[i]}.mkv","-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+def reader(i,ss=0,take=None):
+    p=subprocess.Popen(["ffmpeg","-v","error","-ss",str(ss),"-i",f"raw/{take or edit.RAW[i]}.mkv","-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
     last=None; W,H=kit.width(i),kit.H0
     while True:
         b=p.stdout.read(W*H*3)
@@ -84,12 +84,30 @@ def frames(i):
         x=q.get()
         if x is END: return
         yield x
+_pl={}
+def plate(k):
+    """the empty road seen by the locked camera: the median of frames spread over the take"""
+    if k not in _pl:
+        j=json.load(open(f"raw/{k}.json")); n,w=j["n"],j.get("w",2560); fr=[]
+        for x in np.linspace(.6,n/60-.3,9):
+            b=subprocess.run(["ffmpeg","-v","error","-ss",f"{x:.3f}","-i",f"raw/{k}.mkv","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True).stdout; fr.append(np.frombuffer(b,np.uint8).reshape(kit.H0,w,3))
+        _pl[k]=np.median(np.stack(fr),0).astype(np.float32)
+    return _pl[k]
+def duo(im,im2,i,cam,T):
+    """the comparison: the real pixels of the other pass's car (what differs from the empty road, close to its replay position) over this frame.
+    Both takes come from the same locked camera, and both cars passed mapview.LEVEL at the same moment"""
+    role,k=edit.DUO[i]; w=im.width; q,_=proj.px(cam.at(T).c,kit.at(kit.PASS[role][0],T-edit.DT[i]),w); x,y=q[0]; r=int(max(30,8.5*mapview.PXM/mapview.ZOOM)); x0,y0=int(x)-r,int(y)-r
+    if x0<0 or y0<0 or x0+2*r>w or y0+2*r>kit.H0: return im
+    a=np.asarray(im2.crop((x0,y0,x0+2*r,y0+2*r))).astype(np.float32); d=np.abs(a-plate(k)[y0:y0+2*r,x0:x0+2*r]).max(2)
+    yy,xx=np.mgrid[-r:r,-r:r]; m=((d>16)&(xx**2+yy**2<(r-6)**2)).astype(np.uint8)*255
+    m=Image.fromarray(m).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.2)); im=im.copy(); im.paste(Image.fromarray(a.astype(np.uint8)),(x0,y0),m); return im
 def _frames(i):
     """real captured frames only, 1:1 at 60 fps; pieces = hard cuts over AC render hitches (edit.PIECES)"""
-    o0,o1=SH[i]; cam=Cam(i); t0=edit.t0(i); F0=round(o0*60); F1=round(o1*60); f=F0; acc=o0
+    o0,o1=SH[i]; cam=Cam(i); cam2=Cam(i); t0=edit.t0(i); F0=round(o0*60); F1=round(o1*60); f=F0; acc=o0
     for a,b in edit.pieces(i,o0,o1):
-        acc+=b-a; fe=min(F1,round(acc*60)) if b<edit.pieces(i,o0,o1)[-1][1] else F1; A=reader(i,a)
-        for k in range(fe-f): yield (f+k)/60, t0+a+k/60, next(A), cam
+        acc+=b-a; fe=min(F1,round(acc*60)) if b<edit.pieces(i,o0,o1)[-1][1] else F1; A=reader(i,a); B=reader(i,edit.duo_start(i,a),edit.DUO[i][1]) if i in edit.DUO else None
+        for k in range(fe-f):
+            T=t0+a+k/60; im=next(A); yield (f+k)/60, T, duo(im,next(B),i,cam2,T) if B else im, cam
         f=fe
 def raw_at(i,x):
     """out time x -> raw seconds"""
@@ -101,14 +119,14 @@ def raw_at(i,x):
 def shot_key(i):
     """hash of everything a shot's render depends on: code, the edit/caption timeline, the raw take, LIVE_TEXT"""
     import hashlib; h=hashlib.sha1(open("lesson.json","rb").read())
-    for f in ("comp.py","kit.py","overlays.py","timeline.py","words.py","fx.py","edit.py","caps.py","plan.py","facts.py","proj.py","race.py","line.py","tel.py"):
+    for f in ("comp.py","kit.py","overlays.py","timeline.py","words.py","fx.py","edit.py","caps.py","plan.py","facts.py","proj.py","race.py","line.py","tel.py","mapview.py"):
         f=os.path.join(os.path.dirname(os.path.abspath(__file__)),f)
         if os.path.exists(f): h.update(open(f,"rb").read())
     for f in sorted(os.listdir("data")) if os.path.isdir("data") else []:   # race.pkl, voice spans ... (size + mtime)
         st=os.stat(os.path.join("data",f)); h.update(f"{f}:{st.st_size}:{st.st_mtime_ns}".encode())
     h.update(open(S.__file__,"rb").read())
     h.update(repr(sorted((k,repr(v)) for k,v in vars(edit).items() if k.isupper())).encode()); h.update(repr(CAPS).encode())
-    for e in ("mkv","json"): st=os.stat(f"raw/{edit.RAW[i]}.{e}"); h.update(f"{st.st_size}:{st.st_mtime_ns}".encode())
+    for f in [f"raw/{k}.{e}" for k in [edit.RAW[i]]+([edit.DUO[i][1]] if i in edit.DUO else []) for e in ("mkv","json")]: st=os.stat(f); h.update(f"{st.st_size}:{st.st_mtime_ns}".encode())
     h.update(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"enc.py"),"rb").read())
     h.update(f"{i}:{LIVE_TEXT}:{enc.name()}".encode()); return h.hexdigest()
 def fresh(i):
@@ -173,8 +191,9 @@ if __name__=="__main__":
     if sys.argv[1:2]==["stills"]:
         os.makedirs("stills_edit",exist_ok=True)
         for x in map(float,sys.argv[2:]):
-            i=[k for k,a,b in edit.SHOTS if a<=x<b][0]; r=raw_at(i,x)
-            render(i,x,edit.t0(i)+r,next(reader(i,r)),Cam(i)).save(f"stills_edit/{x:06.2f}.jpg",quality=88)
+            i=[k for k,a,b in edit.SHOTS if a<=x<b][0]; r=raw_at(i,x); im=next(reader(i,r))
+            if i in edit.DUO: im=duo(im,next(reader(i,edit.duo_start(i,r),edit.DUO[i][1])),i,Cam(i),edit.t0(i)+r)
+            render(i,x,edit.t0(i)+r,im,Cam(i)).save(f"stills_edit/{x:06.2f}.jpg",quality=88)
     elif sys.argv[1:2]==["--worker"]:
         for i in sys.argv[2:]: render_shot(i)
     else:

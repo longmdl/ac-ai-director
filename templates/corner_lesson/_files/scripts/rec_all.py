@@ -34,4 +34,4 @@ for i in sys.argv[1:] or [k for k in plan.S if k not in R]:
     d=plan.S[i]["t1"]-plan.S[i]["t0"]
     subprocess.run(["ffmpeg","-v","error","-y","-i",f"raw/{i}.mkv","-vf",f"fps={6/d:.4f},crop=900:1600,scale=200:356,tile=6x1","-frames:v","1",f"qc/take_{i}.jpg"])
     print(i,"tries",n,{k:v for k,v in best[1].items() if k!="tries"},f"{temp()}C",errs or "",flush=True)
-miss=[k for k in plan.S if k not in R]; print("recorded",len(R),"of",len(plan.S),"takes; look at qc/take_<name>.jpg",*(["still missing:",miss] if miss else []),flush=True); sys.exit(1 if miss and not sys.argv[1:] else 0)
+miss=[k for k in plan.S if k not in R]; print("recorded",len(plan.S)-len(miss),"of",len(plan.S),"takes; look at qc/take_<name>.jpg",*(["still missing:",miss] if miss else []),flush=True); sys.exit(1 if miss and not sys.argv[1:] else 0)

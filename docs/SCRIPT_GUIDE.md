@@ -23,6 +23,9 @@ Full version (about 2 minutes), in this order:
 | 11 | Quay lại chiếc xe đầu | How the first car did it better later (only if the replay shows it) |
 | 12 | Kết | One sentence to remember, the channel, "Chào mọi người!" |
 
+Write each section around one picture: what the viewer sees from braking to the exit in one held shot (docs/CAMERA_GUIDE.md). If a section needs three pictures, it has
+three ideas: split it or cut it.
+
 ## Tone
 
 - The narrator is **mình**, viewers are **anh em** or **bạn**.

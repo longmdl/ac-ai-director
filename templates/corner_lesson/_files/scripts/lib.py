@@ -16,7 +16,14 @@ def grab(path):
     h=K.find_ac()[0][0]; r=(ctypes.c_long*4)(); ctypes.windll.user32.GetWindowRect(h,r)
     assert ctypes.windll.user32.GetForegroundWindow()==h,"AC is not in front"
     ImageGrab.grab(bbox=tuple(r),all_screens=True).save(path); return tuple(r)
+def frozen(sh,t):
+    """a path camera held where it is at replay time t (a path runs from 1.8 s before the take, so a still would otherwise show its start)"""
+    k=sh.get("params",{}).get("keys")
+    if not k or "t0" not in sh: return sh
+    x=t-sh["t0"]+1.8; T=[q["t"] for q in k]; f=lambda n,j: float(np.interp(x,T,[q[n][j] for q in k])); c=dict(pos=[f("pos",j) for j in range(3)],look=[f("look",j) for j in range(3)],fov=float(np.interp(x,T,[q["fov"] for q in k])))
+    return dict(sh,params=dict(sh["params"],keys=[dict(t=0,**c),dict(t=60,**c)]))
 def still(sh,t,name,crop=True):
+    sh=frozen(sh,t)
     path=os.path.join(HERE,"stills",name+".jpg").replace("\\","/")
     d=run(sh,t-0.1,t); time.sleep(.25); grab(path); return path,d
 def sheet(paths,out,h=800,crop=True):

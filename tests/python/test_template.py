@@ -56,3 +56,32 @@ def test_nothing_private_in_the_template():
     for d, _, F in os.walk(os.path.join(HOME, "templates")):
         for f in F:
             if f.endswith((".py", ".md", ".ini", ".txt")): s = open(os.path.join(d, f), encoding="utf8").read(); assert not bad.search(s), (f, bad.search(s)[0])
+
+def lesson_project(d):
+    """a made-up track (oval with two hairpins) and two made-up passes, as the scripts see them"""
+    (d / "data").mkdir(); (d / "raw").mkdir(); n = 1200; R, ST = 45., 300.; LEN = 2 * ST + 2 * np.pi * R; s = np.arange(n) * LEN / n; p = np.zeros((n, 3))
+    for i, x in enumerate(s):
+        if x < ST: p[i] = (x, 5, 0)
+        elif x < ST + np.pi * R: a = (x - ST) / R; p[i] = (ST + R * np.sin(a), 5, R - R * np.cos(a))
+        elif x < 2 * ST + np.pi * R: p[i] = (ST - (x - ST - np.pi * R), 5, 2 * R)
+        else: a = (x - 2 * ST - np.pi * R) / R; p[i] = (-R * np.sin(a), 5, R + R * np.cos(a))
+    return p, s, LEN
+
+def test_locked_view_fits_any_corner(tmp_path):
+    """the camera from above keeps the whole corner between the cards and the captions, whichever way the corner points"""
+    p, s, LEN = lesson_project(tmp_path); np.savez(tmp_path / "t.npz", p=p, s=s)
+    code = '''
+import sys, types, json, numpy as np
+z = np.load("t.npz"); a = float(sys.argv[1]) if len(sys.argv) > 1 else ANG
+c, k = np.cos(a), np.sin(a); P = z["p"].copy(); P[:, [0, 2]] = P[:, [0, 2]] @ np.array([[c, k], [-k, c]]); S = z["s"]
+L = types.ModuleType("line"); L.POS = P; L.S = S; L.LEN = LENGTH; F = np.roll(P, -1, 0) - np.roll(P, 1, 0); F /= np.linalg.norm(F, axis=1)[:, None]; L.FW = F; L.RT = np.stack([-F[:, 2], 0 * F[:, 0], F[:, 0]], 1); L.SL = L.SR = np.full(len(S), 6.); sys.modules["line"] = L
+f = types.ModuleType("facts"); f.CORNER = dict(brake=240., turn=290., apex=365., exit=430.); f.A = 180.; f.Z = 700.; sys.modules["facts"] = f
+import mapview as M; q = M.out(M.MAP, M.edges()); print(json.dumps([q.min(0).tolist(), q.max(0).tolist(), M.PXM, M.HEIGHT]))'''
+    for ang in (0., .7, 2.1, 4.):
+        r = py(code.replace("ANG", str(ang)).replace("LENGTH", str(LEN)), tmp_path); assert not r.returncode, r.stderr
+        lo, hi, pxm, h = json.loads(r.stdout.strip().splitlines()[-1]); assert 40 <= lo[0] and hi[0] <= 1040 and 495 <= lo[1] and hi[1] <= 1140, (ang, lo, hi); assert pxm > 4 and hi[1] - lo[1] > 300
+
+def test_guides_and_template_keep_the_held_shot_rule():
+    g = open(os.path.join(HOME, "docs", "CAMERA_GUIDE.md"), encoding="utf8").read(); assert "One idea is one held shot" in g and "2 to 5 seconds" not in g
+    t = open(os.path.join(T, "timeline.py"), encoding="utf8").read(); assert t.count('("c') <= 13 and "DUO" in t
+    p = open(os.path.join(T, "plan.py"), encoding="utf8").read(); assert "def map_cam" in p and "def glide_cam" in p

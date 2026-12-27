@@ -90,7 +90,9 @@ To change one card, shot or line: edit it, then `comp -- <clip>`, `mix`, `delive
 
 - Real-time recording with AC's original sound. **No synthesised car sounds, no slow motion, never retime footage** (no
   interpolation, speed change or fps conversion). Cut around AC hitches, or re-record.
-- Varied, artistic cameras covering the whole field, racing line off; cockpit shots only where they fit.
+- **Lesson videos: few, held shots, mainly from above.** One idea per shot, about 6 s on average, no cut between braking and the exit, the same locked
+  `map_cam` for every pass, the two cars compared in one picture (`DUO`). `docs/CAMERA_GUIDE.md`, "Teaching shots".
+- Race stories: varied, artistic cameras covering the whole field. Racing line off; cockpit shots only where they fit.
 - **Never name a driver who makes a mistake.** Write track names in English ("Shanghai", "Turn 14").
 - Captions: Alexandria Bold, yellow #D1DD29, black outline + shadow, lower third (block centred at y = 1260). Panels,
   telemetry, arrows and end card per `docs/SUM_STYLE_GUIDE.md`. Encode with `sum_style.FFMPEG_TAGS` (BT.709). -16 LUFS.

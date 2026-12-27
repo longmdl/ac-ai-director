@@ -47,7 +47,7 @@ Write the shot table into `SCRIPT.md` as you go.
 Each entry is `(id, car, t0, duration, shot)`; `S[id]` ends up with `t0`, `t1` in replay seconds.
 Style (the user's words): **pseudo TV broadcast of the whole field, not one car; wide variety and artistic**
 (drone, orbit, low trackside, tripod, overhead, chase); cockpit only sparingly where it serves the story;
-average shot length 2.3–3.6 s like the SUM reels. See CAMERA_BRIDGE.md for the shot types.
+average shot length 2.3–3.6 s like the SUM reels. That is for race stories; **lesson videos use few, held shots from above** (CAMERA_GUIDE.md). See CAMERA_BRIDGE.md for the shot types.
 
 ## 4. Start the machinery
 

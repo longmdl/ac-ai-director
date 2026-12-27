@@ -1,6 +1,6 @@
 """Works out the timeline from timeline.py + the voice. Every clip is one real-time piece of a take, 1:1, never retimed.
 python scripts/edit.py   prints it and stops with an error if a clip runs past its take. Works before the voice and the recording exist (as a draft)."""
-import json, os, wave, numpy as np, plan, words, timeline as TL
+import json, os, wave, numpy as np, plan, words, facts, mapview, timeline as TL
 from timeline import SEC, LEAK
 VOICE_DIR = words.VOICE_DIR; SP = words.SP
 FPS = 60; LEAD = .25; TAIL = .35; ENDTAIL = .85
@@ -19,6 +19,15 @@ for n, clips in SEC:
         if i in RAW: raise SystemExit(f"timeline.py: the clip name \"{i}\" is used twice")
         r0 = round(r0[1] - T0[take], 4) if isinstance(r0, tuple) else r0
         o1 = end if c is None else q(VO[n] + _cut(n, c)); SHOTS.append((i, cut, o1)); PIECES[i] = [(r0, round(r0 + o1 - cut, 4))]; RAW[i] = take; cut = o1
+DUO = {}; DT = {}                                        # clip -> (role, take) of the added car, and how many seconds later the clip's own pass is
+for i, (role, take) in getattr(TL, "DUO", {}).items():
+    if i not in RAW: raise SystemExit(f"timeline.py: DUO names the clip \"{i}\", which does not exist")
+    if not (plan.S[RAW[i]].get("locked") and plan.S[take].get("locked")): raise SystemExit(f"DUO {i}: both takes must use map_cam, or the two pictures do not match")
+    own = [r for r in facts.PASS if facts.PASS[r][0] == plan.S[RAW[i]]["car"] and abs(facts.t_at(r, mapview.LEVEL) - plan.S[RAW[i]]["t0"]) < 30]
+    if not own or own[0] == role: raise SystemExit(f"DUO {i}: the clip must show one pass and DUO name another one")
+    T0[take] = json.load(open(f"raw/{take}.json"))["t0"] if os.path.exists(f"raw/{take}.json") else plan.S[take]["t0"]
+    DUO[i] = (role, take); DT[i] = float(facts.t_at(own[0], mapview.LEVEL) - facts.t_at(role, mapview.LEVEL))
+def duo_start(i, r): return r + T0[RAW[i]] - DT[i] - T0[DUO[i][1]]         # seconds into the second take
 END = cut; OVK = {}; SKIP = {}
 _p = next(iter(TL.PAUSE), None)                          # the first silent window: AC sound up, no voice
 SPINW = MONTAGE = (round(VO[_p] + SP[_p][1] - SP[_p][0], 3), q(VO[_p] + SP[_p][1] - SP[_p][0] + TL.PAUSE[_p])) if _p else (0.0, 0.0)
@@ -52,8 +61,15 @@ if __name__ == "__main__":
         if b - a < .7: w.append("very short clip")
         if r1 > d - .02: w.append(f"RUNS PAST THE TAKE ({d:.2f} s): start earlier, cut earlier, or record a longer take")
         if r0 < .44: w.append("starts too early in the take (AC's replay bar is still on screen): start at .44 s or later")
+        if i in DUO:
+            q = plan.S[DUO[i][1]]; e = duo_start(i, r0), duo_start(i, r1)
+            if e[0] < .1 or e[1] > q["t1"] - q["t0"] - .02: w.append(f"THE SECOND CAR'S TAKE does not cover this clip ({e[0]:.2f} - {e[1]:.2f} s of it)")
         if gate(t): w.append("CAMERA: " + "; ".join(gate(t)[:2]))
         bad += any(x[0].isupper() or x.startswith("starts") for x in w); print(f"{i:6}{a:7.2f} -{b:7.2f} {b - a:5.2f} s  take {t:10} {r0:5.2f} -{r1:5.2f}  replay {t0(i) + r0:8.2f}", *w)
     print(f"END {END:.2f} s, {len(SHOTS)} clips, average {END / len(SHOTS):.2f} s, title at {TITLE:.2f} s, 15 s cut ends its voice at {QMUTE:.2f} s" + ("" if words.READY else "  [DRAFT: no voice yet, times are guesses]"))
+    up = sum(b - a for i, a, b in SHOTS if plan.S[RAW[i]].get("above")) / END
+    print(f"{up:.0%} of the video is seen from above or wide")
+    if END / len(SHOTS) < 5: print("note: many short clips. House rule: about 6 s per clip, one idea = one held shot (docs/CAMERA_GUIDE.md)")
+    if up < .4: print("note: little of the video is seen from above. House rule: teach the corner on map_cam, so people can follow the whole line")
     if QMUTE > 14.6: print("the 15 s cut would be cut off mid-sentence: choose an earlier CUT15 in timeline.py"); bad += 1
     raise SystemExit(1 if bad and words.READY else 0)

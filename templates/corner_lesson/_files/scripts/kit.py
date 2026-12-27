@@ -3,9 +3,9 @@ All looks come from sum_style (docs/SUM_STYLE_GUIDE.md); every card goes through
 import sys, json, os
 import numpy as np
 from PIL import Image, ImageDraw
-import acd, proj, edit, facts, line as L, sum_style as S
+import acd, proj, edit, facts, mapview, line as L, sum_style as S
 from race import R, DT
-from facts import F, N, PASS, CORNER, IN, A, AP, Z, delta, t_at, norm, dbrake, dgas
+from facts import F, N, PASS, CORNER, IN, A, AP, Z, TURN, delta, t_at, norm, dbrake, dgas
 from caps import CAPS, when
 from timeline import BOT
 OW,OH=1080,1920; H0=1600; TOP=40          # TOP: the capture markers sit in the top 40 px of a take
@@ -62,6 +62,36 @@ def mark(cv,cam,s,t,mistake=False,a=1.,side=-1,dy=-150,width=1.0,dx=0,hi=.96):
         q,z=cam.px(road(s+width/2,la)); x,y=q[0]
         if z[0]>1 and 70<x<OW-70 and 60<y<1700: best=la; break
     if best is not None: point(cv,cam,road(s+width/2,best),t,mistake,dy,a,dx)
+# ---- the locked view from above (map_cam): driven line behind the car, a ring around it, name tags and marks, all labels towards the inside of the corner
+GOOD=S.ACCENT; BAD=S.MISTAKE; REF=S.TEXT1
+def trail(cv,cam,car,T,T0,col,w=6,a=.9):
+    """the line the car has really driven since replay time T0, ending at the car"""
+    if T<=T0+.05: return
+    P=np.array([at(car,x)+[0,.05,0] for x in np.append(np.arange(T0,T,.05),T)]); poly(cv,cam,P,(0,0,0),.35*a,w+5); poly(cv,cam,P,col,a,w)
+def ring(cv,cam,car,T,col,rad=32):
+    q,z=cam.px(at(car,T)); x,y=q[0]
+    if -40<x<OW+40 and -40<y<OH+40: cv.d.ellipse((x-rad-2,y-rad-2,x+rad+2,y+rad+2),outline=(0,0,0,110),width=9); cv.d.ellipse((x-rad,y-rad,x+rad,y+rad),outline=col[:3]+(255,),width=5)
+def lab(cv,p,c,t,col=REF,a=1.):
+    """label centred at c with a pointer line to the screen point p"""
+    if a<=0: return
+    w=cv.d.textlength(t,font=S.font("ui5",30))/2+24; x=min(max(c[0],w+16),OW-w-16); y=min(max(c[1],560),1110); dx,dy=p[0]-x,p[1]-y
+    e=(x+(w if dx>0 else -w),y) if abs(dx)>w and abs(dy)<60 else (min(max(p[0],x-w+20),x+w-20),y+(23 if dy>0 else -23))
+    cv.d.line([tuple(p),e],fill=col[:3]+(int(255*a),),width=3); cv.d.ellipse((p[0]-6,p[1]-6,p[0]+6,p[1]+6),fill=col[:3]+(int(255*a),)); S.arrow_label(cv.im,x,y,t,a)
+def _in(p,far,side=0,gap=(150,34)):
+    v=np.array(mapview.MID)-p; v=v/max(1.,np.linalg.norm(v)); n=np.array([-v[1],v[0]]); return v,p+v*[far+40,far*.75]+n*side*np.array(gap)
+def mtag(cv,cam,car,T,t,col,a=1.,side=0,far=170):
+    """name tag of a car; side -1/+1 puts the tags of two cars next to each other"""
+    p=cam.px(at(car,T))[0][0]
+    if not(0<p[0]<OW and 0<p[1]<OH): return
+    v,c=_in(p,far,side); lab(cv,[float(k) for k in p+v*34],[float(k) for k in c],t,col,a)
+def stripe(cv,cam,s,t,col,a,far=150,away=None,width=.9):
+    """a line painted across the road at lap distance s; its label sits `far` px towards the inside of the corner, pushed away from the mark at `away` metres"""
+    if a<=0: return
+    poly(cv,cam,[road(s,-.96),road(s,.96),road(s+width,.96),road(s+width,-.96)],col,.95*a); p=cam.px(road(s+width/2,.96))[0][0]; v,c=_in(p,far)
+    if away is not None: d=p-cam.px(road(away+width/2,.96))[0][0]; c=c+d/max(1.,np.linalg.norm(d))*[130,34]
+    lab(cv,[float(k) for k in p],[float(k) for k in c],t,col,a)
+def seen(role,s,T): return fadeT(T,float(t_at(role,s)))     # fades in when that pass reaches that point of the lap
+def fadeT(T,T0,d=.25): return S.ease_out((T-T0)/d)
 # live text (Premiere): header/title words + end-card credits are logged; the lime box itself stays in the overlay layer (BX)
 LIVE_TEXT=os.environ.get("LIVE_TEXT")=="1"; LIVE={}; LT=[None]; BX=[None]; TNOW=[0.]
 def live(kind,*key):

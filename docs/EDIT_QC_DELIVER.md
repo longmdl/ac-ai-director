@@ -15,7 +15,7 @@ editing. The scripts named here are in `turn1_survival\`; copy and adapt them.
 | Keep (user likes them) | car-tracking pointer lines/dots, telemetry cards (speed/brake/throttle, the 36/44 counter, braking-speed card, P-start → P-now). Their text uses the SUM fonts/yellow; the dark panels stay |
 | End card | last 5–7 s: blurred last shot at 45 % brightness, logo, credits (Roboto Light Italic), social icons. `S.endcard_bg(frame)` + `S.endcard(img, logo, credits=[...])`. Credits only what's true: "Footage: Assetto Corsa replay", "Track: ...", names only if the user gives them |
 | Safe area | all text between y = 160 and y = 1600 |
-| Pacing | hard cuts, average shot 2.3–3.6 s, hook = narration over chaotic racing from frame 1, no title card at the start |
+| Pacing | hard cuts, average shot 2.3–3.6 s (lesson videos: about 6 s, held, mainly from above, see CAMERA_GUIDE.md), hook = narration over chaotic racing from frame 1, no title card at the start |
 | Sound | voice leads, AC's own sound under it, no SFX, no slow-mo |
 | Words | "Shanghai" not "Thượng Hải" in graphics; never name a driver who makes a mistake |
 

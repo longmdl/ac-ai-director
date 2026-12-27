@@ -35,6 +35,23 @@ def bad(msg): R["fail"] += 1; print("FAIL", msg)
 want = sys.argv[1:] or [k for k, a, b in edit.SHOTS]
 def load(k):   # all decodes of one shot (ffmpeg runs outside the GIL, so shots decode in parallel threads)
     return frames(f"{FOOT}/{k}.mp4"), [frames(f"raw/{edit.RAW[k]}.mkv", pa, round((pb - pa) * 60)) for pa, pb in edit.PIECES[k]]
+LOCKED = {k for k, a, b in edit.SHOTS if edit.plan.S[edit.RAW[k]].get("locked")}   # fixed camera from above: only cars a few pixels long move, so the whole-frame mean says nothing
+def local(p, ss, n, vf):
+    """largest change of any 6x6 px block between neighbouring frames, on the 9:16 picture at 540x960"""
+    q = subprocess.Popen(["ffmpeg", "-v", "error"] + (["-ss", f"{ss:.4f}"] if ss else []) + ["-i", p, "-frames:v", str(n), "-vf", vf + "scale=540:960", "-f", "rawvideo", "-pix_fmt", "gray", "-"], stdout=subprocess.PIPE)
+    out = []; a = None
+    while len(b := q.stdout.read(540 * 960)) == 540 * 960:
+        c = np.frombuffer(b, np.uint8).reshape(960, 540).astype(np.int16)
+        if a is not None: out.append(float(np.abs(c - a).reshape(160, 6, 90, 6).mean((1, 3)).max()))
+        a = c
+    return np.array(out)
+def locked_held(k, a):
+    """a frame is held when the raw take clearly moves somewhere there (a car) and the footage does not"""
+    pa, pb = edit.PIECES[k][0]; n = round((pb - pa) * 60); w = json.load(open(f"raw/{edit.RAW[k]}.json")).get("w", 2560)
+    f = local(f"{FOOT}/{k}.mp4", None, n, ""); r = local(f"raw/{edit.RAW[k]}.mkv", pa, n, f"crop=878:1560:{(w - 878) // 2}:40,"); m = min(len(f), len(r)); f, r = f[:m], r[:m]
+    mv = r > 6; h = np.nonzero(mv & (f < .25 * r))[0] + 1; print(f"{k}: locked camera, a car moves in {mv.sum()} of {m} steps, held {len(h)}")
+    if mv.sum() < 30: bad(f"{k}: hardly anything moves in this take, so held frames can't be checked: is the car in the picture?")
+    return [(round(a + s0 / 60, 2), n) for s0, n in runs(sorted(h))]
 from concurrent.futures import ThreadPoolExecutor
 POOL = ThreadPoolExecutor(int(os.environ.get("LINT_JOBS", "8")))
 JOBS = {k: POOL.submit(load, k) for k, a, b in edit.SHOTS if k in want}
@@ -52,7 +69,7 @@ for k, a, b in edit.SHOTS:
     # AC replays at ~33 fps, so single repeats are everywhere in the raw takes and only runs are compared
     cuts = set(np.cumsum([round((pb - pa) * 60) for pa, pb in edit.PIECES[k]])[:-1].tolist())
     ours = []
-    for s0, n in runs(sorted(ro)):
+    for s0, n in runs(sorted(ro - {i for i in range(len(fo)) if fo[i].mean() < 6})):      # not the last frames of the fade to black
         idx = set(range(s0, s0 + n)) - cuts
         if n >= 2 and len(idx & rr) < n - 1: ours.append((s0, n))
     lag = [(round(a + s0 / 60, 2), n) for s0, n in runs(sorted(ro & rr)) if n >= 2]
@@ -63,7 +80,8 @@ for k, a, b in edit.SHOTS:
             if lr >= 2: bad(f"{k}: raw take lags in {pa:.2f}-{pb:.2f} s (run of {lr + 1} identical frames): re-record it")
     if abs(len(fo) - nout) > 1: bad(f"{k}: footage has {len(fo)} frames, edit says {nout}")
     if len(fo) > len(rf) + 1: bad(f"{k}: {len(fo)} footage frames from {len(rf)} raw frames")
-    long_ours = [(t, n) for t, n in R["shots"][k]["ours"] if n >= 2]    # 2 repeats = 3 identical frames in a row
+    if k in LOCKED: R["shots"][k]["ours"] = locked_held(k, a)
+    long_ours = [(t, n) for t, n in R["shots"][k]["ours"] if n >= (1 if k in LOCKED else 2)]    # 2 repeats = 3 identical frames in a row
     if long_ours: bad(f"{k}: repeated-frame runs not in the raw take at {long_ours[:6]}")
     print(f"{k}: {len(fo)} frames, raw lag runs {len(lag)} (longest {max([n for t, n in lag] or [0])}), ours {len(ours)}")
 pat = re.compile(r"setpts|minterpolate|tpad|framerate=|fps=|\"-r\",\s*\"(?!60\")")
