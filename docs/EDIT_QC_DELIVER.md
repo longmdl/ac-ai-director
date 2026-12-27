@@ -51,7 +51,7 @@ editing. The scripts named here are in `turn1_survival\`; copy and adapt them.
 | Gate | How |
 |---|---|
 | In-game camera gates | `gates.py`: CAMCHECK / EYECHECK / FLYCHECK must PASS; read CLIPCHECK (see CAMERA_BRIDGE.md) |
-| Capture quality | `qc\record.log`: distinct frames high, sync spread ≈ 33 ms, AC max step ≤ 45 ms, fg = Assetto Corsa. Else `retake2.py`, then `fixhitch.py` for a remaining short hitch |
+| Capture quality | `qc\record.log`: distinct frames high, sync spread ≈ 33 ms, AC max step ≤ 45 ms, fg = Assetto Corsa. Else `retake2.py`, or cut around the hitch. Never interpolate or retime footage |
 | Framing | look at every scout sheet (`qc\<id>.jpg`) and composed stills (`comp.py stills ...`); build contact sheets of the final (`qc\comp*_sheet.jpg` style: one frame every few seconds) and look at them |
 | Text | captions verbatim (`caps.py`), no text outside y 160–1600, captions never covered by a label, "Shanghai" spelling, no mistake-driver names |
 | Colour | encoded with BT.709 tags (`ffprobe -show_streams final.mp4` shows `color_space=bt709`) |

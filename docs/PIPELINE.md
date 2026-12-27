@@ -10,7 +10,7 @@ This page explains the steps with the older example, `examples/turn1_survival` (
   ctl.py keys.py lib.py proj.py           bridge client, AC window focus/keys, shot helpers, camera projection
   replay.py tel.py line.py race.py lap1.py events.py passes*.py   replay telemetry + track geometry + finding moments
   plan.py               the shot list (camera, car, replay window)
-  gates.py scout.py record.py retake2.py fixhitch.py               QC, recording, retakes
+  gates.py scout.py record.py retake2.py                           QC, recording, retakes
   voice\fish_take.py voice\stt.py voice\tts_text.txt              voice-over
   edit.py caps.py comp.py mix3.py deliver2.py th.py               timeline, captions, compositing, audio, delivery, thumbnail
   obs\ raw\ seg\ stills\ qc\ previews\                            working folders
@@ -72,7 +72,6 @@ the plan until it's good. `CLIPCHECK` fails on real contacts too, which may be t
 ```powershell
 python record.py             # all shots, or: python record.py s05_weave
 python retake2.py 3          # re-record stuttering shots, keep the best of up to 3 takes
-python fixhitch.py           # optional: motion-interpolate a short AC render hitch in specific shots (edit W first)
 ```
 
 For each shot `record.py`: focuses AC and parks the mouse, refuses to run if the gates failed, presses **F13**

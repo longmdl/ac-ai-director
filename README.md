@@ -13,6 +13,9 @@ mistakes at Turn 1 of Shanghai, built end to end with this repo. Everything exce
 
 The camera app only moves the camera. It never drives, steers or touches pedals.
 
+**Assetto Corsa Competizione too:** [`acc/`](acc/README.md) films smooth chase shots from saved ACC replays and checks every one of them. It has its own setup and steps:
+[acc/RECORDING.md](acc/RECORDING.md).
+
 ---
 
 ## 1. What you need
@@ -184,6 +187,7 @@ lua/ai_director/            CSP Lua camera app (what the zip installs)
 python/                     local bridge (127.0.0.1:9787) + ai-director CLI
 pipeline/                   config, house style + fonts, Premiere panel, OBS profile, tools
 templates/corner_lesson/    what a new video starts from (scripts you edit: plan, timeline, overlays)
+acc/                        Assetto Corsa Competizione: camera mod, recording steps, smoothness check
 acd.cmd                     acd setup | doctor | new | run | session
 examples/turn1_survival/    worked example: scripts, plan, voice script, SRT, Premiere project + XML, benchmark
 docs/                       camera API, shot library, pipeline, QA gates, style guide, graphics, voice template

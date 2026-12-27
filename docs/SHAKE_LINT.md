@@ -1,4 +1,7 @@
-# Camera shake check
+# Camera shake check (Assetto Corsa)
+
+> For Assetto Corsa Competizione use [acc/smooth_check](../acc/smooth_check/README.md). This check trusts the camera path the app logs. In ACC the game moved the camera
+> after that log was written, and badly shaking footage passed.
 
 Fails a shot whose picture trembles. A failing take is recorded again by itself, a failing finished shot blocks delivery.
 

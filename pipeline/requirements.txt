@@ -3,3 +3,4 @@ pillow
 scipy
 aiohttp
 requests
+opencv-python-headless

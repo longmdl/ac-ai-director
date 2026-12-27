@@ -13,6 +13,9 @@ Shanghai, làm từ đầu đến cuối bằng repo này. Mọi thứ trừ foo
 
 App camera chỉ di chuyển camera. Nó không bao giờ lái xe, đánh lái hay đụng vào bàn đạp.
 
+**Có cả Assetto Corsa Competizione:** [`acc/`](acc/README.md) quay cảnh bám xe mượt từ replay ACC đã lưu và kiểm tra từng cảnh. Phần này có cách cài và các bước riêng:
+[acc/RECORDING.md](acc/RECORDING.md) (tiếng Anh).
+
 ---
 
 ## 1. Bạn cần những gì

@@ -7,6 +7,9 @@ This repo turns Assetto Corsa (AC) replays into finished videos:
   real time through OBS with AC's own sound, run QA gates, composite overlays and captions in the SUM house style, mix
   the audio, deliver 9:16 video + 15 s cut + SRT + previews, and build a native Premiere Pro project with live text.
 
+- **Assetto Corsa Competizione (ACC)**: `acc/` films chase shots in the other game. Different way of working: read `acc/README.md` (how the camera
+  works, why the first ACC video shook), then follow `acc/RECORDING.md` word for word. Every ACC take must PASS `acc/smooth_check`; never film ACC with the AC shot types.
+
 Read first:
 - `docs/QUICK_START.md`: every command from replay to finished video. `.\acd doctor` first; `.\acd setup` only after the user agreed (it installs things).
 - `docs/SHOT_REVIEW.md`: the shot sense check, mandatory before delivery.
@@ -115,4 +118,6 @@ To change one card, shot or line: edit it, then `comp -- <clip>`, `mix`, `delive
   `pip install pytest numpy pillow && pytest tests/python` (needs ffmpeg on PATH).
 - Live editing the app: `scripts/install_lua_app.ps1` junctions `lua/ai_director` into AC. CSP hot-reloads it: don't
   replace it while a shot is running.
+- ACC tests (no game): `python acc/tests/test_lua.py`, then `test_shots`, `test_session`, `test_telemetry`, `test_broadcast`, `test_bridge_chain`.
+- A new check is only worth something when it reads what was really drawn or heard, fails known bad material, and fails deliberate faults (`acc/smooth_check/test_smooth_check.py`).
 - The bridge's dev commands `eval` / `eval_frames` are off (`config.DEV_EVAL = false`). Turn them on only in a local copy.

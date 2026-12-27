@@ -1,0 +1,10 @@
+{
+ "menuSettings.json": {
+  "customGraphicOptions/contactShadows": 0, "customGraphicOptions/frameLimit": 60, "customGraphicOptions/shadowDistanceQuality": 1, "customGraphicOptions/volumetricFog": 0,
+  "graphicOptions/resolution/x": 2560, "graphicOptions/resolution/y": 1600, "graphicOptions/shadowDistanceQuality": 1, "graphicOptions/volumetricFog": 0
+ },
+ "GameUserSettings.ini": {
+  "ResolutionSizeX": "2560", "ResolutionSizeY": "1600", "LastUserConfirmedResolutionSizeX": "2560", "LastUserConfirmedResolutionSizeY": "1600",
+  "FrameRateLimit": "60.000000", "bUseVSync": "False"
+ }
+}
