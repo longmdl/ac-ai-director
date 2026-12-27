@@ -14,10 +14,12 @@ sim.replayFrameMs, sim.replayFrames, sim.replayCurrentFrame = 1000 / 30, 30 * 60
 function ac.setReplayPosition(frame, ms) setPos[#setPos + 1] = frame + ms / sim.replayFrameMs; sim.replayCurrentFrame = frame end
 local focused = {}
 function ac.focusCar(i) focused[#focused + 1] = i; sim.focusedCar = i end
-function ac.getFolder() return '/tmp/ai_director_test_state' end
+-- Windows has no /tmp: use its temp folder and really make the takes folder there
+local WIN = package.config:sub(1, 1) == '\\'
+function ac.getFolder() return (WIN and os.getenv('TEMP') or '/tmp') .. '/ai_director_test_state' end
 ac.FolderID = { ExtCfgState = 1 }
-io.dirExists = function () return true end
-io.createDir = function () end
+io.dirExists = function () return not WIN end
+io.createDir = function (d) if WIN then os.execute('mkdir "' .. d:gsub('/', '\\') .. '" 2>nul') end end
 function vec2(x, y) return { x = x, y = y } end
 
 dofile('./lua/ai_director/ai_director.lua')
@@ -150,6 +152,29 @@ check(math.abs(l.x) < 0.3 and math.abs(l.y - 1.5) < 0.3 and math.abs(l.z - 8) < 
 check(math.abs(MOCK.camera.fov - 30) < 0.01, 'fov keyed to 30')
 st = cmd('get_state').data.shot
 check(st.finished, 'reports finished')
+
+print('keyframe_path: a path with many keys is steady')
+-- camera and aim run over the same points 0.3 s apart, bending like a corner: speed must not pulse at the keys and the picture must not twist
+local steady = {}
+for k = 0, 20 do
+  local x, z = 60 * k * 0.3 - 3 * (k * 0.3) ^ 2, -3 * (k * 0.3) ^ 2
+  steady[#steady + 1] = { t = k * 0.3, pos = { x, 95, z + 2.5 }, look = { x, 0, z } }
+end
+r = shot('keyframe_path', { space = 'world', avoidOcclusion = false, keys = steady })
+check(r and r.ok, 'starts')
+local last, vmin, vmax, twist, frames = nil, 1e9, 0, 0, 0
+run(5.5, function ()
+  frames = frames + 1
+  local t = MOCK.camera.transform
+  if last and frames > 30 then
+    local v = math.sqrt((t.position.x - last.x) ^ 2 + (t.position.z - last.z) ^ 2) / DT
+    vmin, vmax = math.min(vmin, v), math.max(vmax, v)
+    twist = math.max(twist, math.abs(math.deg(math.atan2(t.look.x, -t.look.z))))
+  end
+  last = t.position:clone()
+end)
+check(vmin > 30 and vmax < 65, string.format('no stop at each key (%.1f to %.1f m/s)', vmin, vmax))
+check(twist < 0.05, string.format('no twist between keys (%.3f deg)', twist))
 
 print('takes: record + playback')
 -- Simulate a hand-flown camera 6 m behind and 3 m to the right of the car.

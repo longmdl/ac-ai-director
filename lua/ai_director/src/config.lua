@@ -3,7 +3,7 @@
 
 local M = {}
 
-M.VERSION = '0.3.0'
+M.VERSION = '0.3.1'
 M.PROTOCOL = 1
 
 -- Dev only: the bridge commands 'eval' / 'eval_frames' run arbitrary Lua inside the game. Off in releases.

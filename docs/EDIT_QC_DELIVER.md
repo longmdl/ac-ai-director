@@ -110,6 +110,10 @@ record with CAP_GEOM=0,0,2560,1600. Re-record plans: PLAN=plan_rec (gates/scout/
 clips come from take heads/tails, where AC lag is worst; prefer the middle of a take when an alt clip has to be widened.
 Tested: a 0.5 s cloned-frame hold injected into s12_gap fails; the delivered v6 passes.
 
+**Camera shake (from 27 Dec 2026):** the same gate fails a shot whose picture trembles: camera path, picture, followed car, rocking, graphics on the car.
+Only the frames of a transition are left out. `rec_all.py` runs it on every take and records again by itself. Fix the camera, never stabilise or retime.
+Limits, numbers and the steady camera: [SHAKE_LINT.md](SHAKE_LINT.md).
+
 ## Transitions, SFX, Premiere project, user voice-over (mandatory, from turn1_survival v5)
 - **Transitions** (`fx.py`): one at the intro→body cut (~00:10) and one at every script-section change (title, each Lỗi, takeaway, end). Styles from the SUM reels: whip (9 frames each side: directional smear + slide, mirrored edges) and warm light-leak flash for the big section changes. Pixel effects on the real frames only: no retiming, no extra or blended frames.
 - **SFX** (`sfx.py`, synthesised, licence-free): whoosh on every transition, riser + impact into the montage, hit on title and Lỗi / Cách sửa cards and the end card, soft pop when a card or arrow label appears (onsets logged by `comp.py` in `qc/events_<shot>.json`). Never car sounds. SFX ride on the bed, so the VO ducks them; mix stays −16 LUFS.

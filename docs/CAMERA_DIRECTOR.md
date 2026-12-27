@@ -2,7 +2,7 @@
 
 ## 1. Install the camera app with Content Manager
 
-1. Download **`ai_director_v0.3.0.zip`** from [`dist/`](../dist/ai_director_v0.3.0.zip) (open it on GitHub and click the download button).
+1. Download **`ai_director_v0.3.1.zip`** from [`dist/`](../dist/ai_director_v0.3.1.zip) (open it on GitHub and click the download button).
 2. Open Content Manager and **drag the zip onto its window**. An install banner appears at the top; click **Install**. CM copies it to `<AC root>\apps\lua\ai_director\`.
    - No drag and drop? Unzip it and copy the `apps` folder into your AC root (`C:\Program Files (x86)\Steam\steamapps\common\assettocorsa`), merging folders.
 3. Start any session in AC, or open a replay (replays are where this shines).
