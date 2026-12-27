@@ -10,7 +10,7 @@ A fresh reviewer (a new sub-agent that did not plan or edit the video) looks at 
   python shot_review.py <project> keep <stage> --section N --reason "..."     the reviewer's reason is factually wrong: say what is really there
   python shot_review.py <project> accept <stage> --reason "..."               after 3 failed rounds: go on with the best version and tell the owner
   python shot_review.py <project> accept <stage> --person "name"              a person watched it instead"""
-import argparse, hashlib, json, os, subprocess, sys, time
+import argparse, hashlib, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 for f in (sys.stdout, sys.stderr): f.reconfigure(encoding="utf8", errors="replace")
@@ -64,6 +64,10 @@ def frame(j):
     return Image.frombytes("RGB", (FW, FH), b)
 def sha(*x): return hashlib.sha1(repr(x).encode()).hexdigest()[:16]
 def filehash(p):
+    """of the pictures in a clip: a new render of the same pictures gives a file with another id inside, and must not cost a new review"""
+    if p.endswith(".mkv"):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-map", "0:v", "-c", "copy", "-f", "streamhash", "-hash", "md5", "-"], capture_output=True, text=True); m = re.findall(r"(?m)^0,.*?([0-9a-f]{32})\s*$", r.stdout)
+        if r.returncode == 0 and m: return m[-1]
     h = hashlib.sha1()
     with open(p, "rb") as f:
         while b := f.read(1 << 22): h.update(b)

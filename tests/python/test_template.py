@@ -1,5 +1,5 @@
 """The corner lesson template and its tools, on made-up data (no game, no replay, no network)."""
-import json, os, re, struct, subprocess, sys
+import json, os, re, shutil, struct, subprocess, sys
 import numpy as np, pytest
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); T = os.path.join(HOME, "templates", "corner_lesson", "_files", "scripts")
 def py(code, cwd, **env):
@@ -127,8 +127,17 @@ def test_shot_review_blocks_until_a_fresh_pass(tmp_path):
     assert "make a new pack" in R("check", "final").stdout or R("check", "final").returncode == 1
     R("pack", "final"); assert "Judge these sections: 2." in (D / "pack.md").read_text(encoding="utf8") and not (D / "sheet_01a.jpg").exists()
     verdict(["2"]); r = R("check", "final"); assert not r.returncode and "PASS" in r.stdout and not R("status", "final").returncode
-    f = tmp_path / "_files" / "seg" / "a.mkv"; f.write_bytes(f.read_bytes() + b"x"); r = R("status", "final"); assert r.returncode == 1 and "sections 1 have no passing" in r.stdout
+    f = tmp_path / "_files" / "seg" / "a.mkv"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=108x192:r=10:d=2", "-c:v", "libx264", "-preset", "ultrafast", str(f)], check=True); r = R("status", "final"); assert r.returncode == 1 and "sections 1 have no passing" in r.stdout
     r = R("pack", "plan"); assert not r.returncode and "circles the car" in (D.parent / "plan" / "pack.md").read_text(encoding="utf8")
 
 def test_delivery_asks_for_the_shot_review():
     s = open(os.path.join(T, "deliver2.py"), encoding="utf8").read(); assert s.index("shot_review.py") < s.index("final_tmp") and "sys.exit" in s[s.index("shot_review.py"):s.index("seg/list.txt")]
+
+
+def test_same_pictures_in_a_new_file_keep_their_review(tmp_path):
+    if not shutil.which("ffmpeg"): pytest.skip("needs ffmpeg")
+    sys.path.insert(0, os.path.join(HOME, "pipeline", "tools")); import shot_review as R
+    f = [str(tmp_path / x) for x in ("a.mkv", "b.mkv", "c.mkv")]
+    for p, c in zip(f, ("red", "red", "blue")): subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=c={c}:s=64x64:d=0.2", "-c:v", "libx264", p], check=True)
+    assert open(f[0], "rb").read() != open(f[1], "rb").read()       # the file id differs
+    assert R.filehash(f[0]) == R.filehash(f[1]) != R.filehash(f[2])
